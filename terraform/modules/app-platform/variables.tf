@@ -188,3 +188,22 @@ variable "sql_database_auto_pause_delay_in_minutes" {
   type    = number
   default = 60
 }
+variable "enable_service_bus" {
+  type    = bool
+  default = false
+}
+
+variable "service_bus_name_suffix" {
+  type    = string
+  default = "01"
+}
+
+variable "service_bus_sku" {
+  type    = string
+  default = "Standard"
+}
+
+variable "service_bus_message_ttl" {
+  type    = string
+  default = "P10675199DT2H48M5.4775807S"
+}
