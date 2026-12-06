@@ -89,7 +89,9 @@ jobs:
       - name: Plan
         id: plan
         working-directory: terraform/environments/scrum
-        run: terraform plan -input=false -no-color -lock=false 2>&1 | tee plan.txt
+        run: |
+          set -o pipefail
+          terraform plan -input=false -no-color -lock=false 2>&1 | tee plan.txt
 
       - name: Comment the plan
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
