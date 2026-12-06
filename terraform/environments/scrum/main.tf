@@ -16,9 +16,7 @@ module "scrum" {
   enable_storage         = true
   storage_container_name = "uploads"
 
-  enable_sql         = true
-  sql_admin_login    = "sqladmin"
-  sql_admin_password = var.sql_admin_password
+  enable_sql = false
 
   container_min_replicas = 0
   container_max_replicas = 1

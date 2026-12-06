@@ -15,7 +15,7 @@ locals {
 resource "azurerm_servicebus_namespace" "this" {
   count = var.enable_service_bus ? 1 : 0
 
-  name                = "sbns-aw-${var.environment_key}-${var.primary_region_key}-${var.service_bus_name_suffix}"
+  name                = "sbns-sd-${var.environment_key}-${var.primary_region_key}-${var.service_bus_name_suffix}"
   location            = azurerm_resource_group.this[var.primary_region_key].location
   resource_group_name = azurerm_resource_group.this[var.primary_region_key].name
   sku                 = var.service_bus_sku
