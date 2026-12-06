@@ -20,3 +20,7 @@ output "postgres_admin_password" {
   value     = module.prod.postgres_admin_password
   sensitive = true
 }
+
+output "api_default_hostname" {
+  value = module.prod.api_default_hostname
+}

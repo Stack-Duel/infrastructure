@@ -56,3 +56,11 @@ output "key_vault_id" {
 output "key_vault_uri" {
   value = var.enable_key_vault ? azurerm_key_vault.this[0].vault_uri : null
 }
+
+output "api_default_hostname" {
+  value = var.enable_app_service ? azurerm_linux_web_app.api[0].default_hostname : null
+}
+
+output "api_principal_id" {
+  value = var.enable_app_service ? azurerm_linux_web_app.api[0].identity[0].principal_id : null
+}

@@ -250,3 +250,34 @@ variable "key_vault_purge_protection" {
   type    = bool
   default = true
 }
+
+variable "enable_app_service" {
+  type    = bool
+  default = false
+}
+
+variable "app_service_sku_name" {
+  type    = string
+  default = "B1"
+}
+
+variable "app_service_dotnet_version" {
+  type    = string
+  default = "9.0"
+}
+
+variable "app_service_health_check_path" {
+  type    = string
+  default = "/api/v1/health"
+}
+
+variable "extra_app_settings" {
+  type      = map(string)
+  default   = {}
+  sensitive = true
+}
+
+variable "app_service_health_check_eviction_minutes" {
+  type    = number
+  default = 2
+}

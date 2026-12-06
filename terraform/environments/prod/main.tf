@@ -21,6 +21,10 @@ module "prod" {
 
   enable_key_vault = true
 
+  enable_app_service         = true
+  app_service_sku_name       = "B1"
+  app_service_dotnet_version = "11.0"
+
   enable_container_app  = false
   enable_static_web_app = false
 

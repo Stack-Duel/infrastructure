@@ -1,4 +1,14 @@
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id       = "00000000-0000-0000-0000-00000000000a"
+      object_id       = "00000000-0000-0000-0000-00000000000b"
+      subscription_id = "00000000-0000-0000-0000-00000000000c"
+      client_id       = "00000000-0000-0000-0000-00000000000d"
+    }
+  }
+}
+
 
 mock_provider "azapi" {}
 
