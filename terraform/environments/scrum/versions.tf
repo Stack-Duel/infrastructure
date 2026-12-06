@@ -16,5 +16,9 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.14"
     }
+    aiven = {
+      source  = "aiven/aiven"
+      version = "~> 4.0"
+    }
   }
 }

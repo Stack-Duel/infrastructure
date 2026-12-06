@@ -38,3 +38,21 @@ variable "subscription_id" {
   sensitive = true
 }
 
+
+variable "aiven_api_token" {
+  type      = string
+  sensitive = true
+}
+
+variable "aiven_project_name" {
+  type      = string
+  sensitive = true
+}
+
+variable "aiven_cloud_name" {
+  type = string
+}
+
+variable "aiven_pg_plan" {
+  type = string
+}
