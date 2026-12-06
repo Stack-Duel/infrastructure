@@ -16,9 +16,8 @@ module "prod" {
   enable_storage         = true
   storage_container_name = "uploads"
 
-  enable_postgres         = true
-  postgres_admin_login    = "psqladmin"
-  postgres_admin_password = var.postgres_admin_password
+  enable_postgres      = true
+  postgres_admin_login = "psqladmin"
 
   enable_container_app  = false
   enable_static_web_app = false

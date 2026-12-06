@@ -32,8 +32,3 @@ variable "subscription_id" {
   type      = string
   sensitive = true
 }
-
-variable "postgres_admin_password" {
-  type      = string
-  sensitive = true
-}

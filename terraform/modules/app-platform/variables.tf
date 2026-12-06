@@ -235,3 +235,8 @@ variable "enable_static_web_app" {
   type    = bool
   default = true
 }
+
+variable "extra_tags" {
+  type    = map(string)
+  default = {}
+}

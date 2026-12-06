@@ -6,4 +6,6 @@ resource "azurerm_static_web_app" "client" {
   location            = azurerm_resource_group.this[var.client_region_key].location
   sku_tier            = var.static_web_app_sku_tier
   sku_size            = var.static_web_app_sku_size
+
+  tags = local.common_tags
 }

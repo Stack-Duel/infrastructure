@@ -15,3 +15,8 @@ output "storage_account_primary_connection_string" {
   value     = module.prod.storage_account_primary_connection_string
   sensitive = true
 }
+
+output "postgres_admin_password" {
+  value     = module.prod.postgres_admin_password
+  sensitive = true
+}

@@ -2,6 +2,8 @@ mock_provider "azurerm" {}
 
 mock_provider "azapi" {}
 
+mock_provider "random" {}
+
 variables {
   environment_key    = "scrum"
   primary_region_key = "centralus"

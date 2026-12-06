@@ -1,3 +1,14 @@
+resource "random_password" "postgres_admin" {
+  count = var.enable_postgres && var.postgres_admin_password == null ? 1 : 0
+
+  length           = 32
+  override_special = "!#$%*()-_=+[]{}:?"
+  min_lower        = 2
+  min_upper        = 2
+  min_numeric      = 2
+  min_special      = 2
+}
+
 resource "azurerm_postgresql_flexible_server" "this" {
   count = var.enable_postgres ? 1 : 0
 
@@ -11,11 +22,13 @@ resource "azurerm_postgresql_flexible_server" "this" {
   backup_retention_days  = var.postgres_backup_retention_days
   zone                   = var.postgres_zone
   administrator_login    = var.postgres_admin_login
-  administrator_password = var.postgres_admin_password
+  administrator_password = coalesce(var.postgres_admin_password, one(random_password.postgres_admin[*].result))
 
   auto_grow_enabled             = false
   geo_redundant_backup_enabled  = false
   public_network_access_enabled = true
+
+  tags = local.common_tags
 }
 
 resource "azurerm_postgresql_flexible_server_database" "this" {

@@ -5,6 +5,8 @@ resource "azurerm_container_app_environment" "api" {
   location                   = azurerm_resource_group.this[var.primary_region_key].location
   resource_group_name        = azurerm_resource_group.this[var.primary_region_key].name
   log_analytics_workspace_id = var.enable_app_insights ? azurerm_log_analytics_workspace.api[0].id : null
+
+  tags = local.common_tags
 }
 
 resource "azurerm_container_app" "api" {
@@ -61,4 +63,6 @@ resource "azurerm_container_app" "api" {
       tags
     ]
   }
+
+  tags = local.common_tags
 }

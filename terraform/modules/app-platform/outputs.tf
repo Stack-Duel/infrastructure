@@ -44,3 +44,7 @@ output "storage_account_primary_connection_string" {
   value     = var.enable_storage ? azurerm_storage_account.this[0].primary_connection_string : null
   sensitive = true
 }
+output "postgres_admin_password" {
+  value     = var.enable_postgres ? coalesce(var.postgres_admin_password, one(random_password.postgres_admin[*].result)) : null
+  sensitive = true
+}

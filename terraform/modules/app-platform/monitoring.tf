@@ -5,6 +5,8 @@ resource "azurerm_log_analytics_workspace" "api" {
   resource_group_name = azurerm_resource_group.this[var.primary_region_key].name
   sku                 = "PerGB2018"
   retention_in_days   = var.log_retention_in_days
+
+  tags = local.common_tags
 }
 
 resource "azurerm_application_insights" "api" {
@@ -15,6 +17,8 @@ resource "azurerm_application_insights" "api" {
   workspace_id         = azurerm_log_analytics_workspace.api[0].id
   application_type     = "web"
   daily_data_cap_in_gb = var.daily_data_cap_in_gb
+
+  tags = local.common_tags
 }
 
 resource "azurerm_monitor_action_group" "api" {
@@ -31,4 +35,6 @@ resource "azurerm_monitor_action_group" "api" {
       use_common_alert_schema = true
     }
   }
+
+  tags = local.common_tags
 }

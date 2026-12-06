@@ -19,6 +19,8 @@ resource "azurerm_servicebus_namespace" "this" {
   location            = azurerm_resource_group.this[var.primary_region_key].location
   resource_group_name = azurerm_resource_group.this[var.primary_region_key].name
   sku                 = var.service_bus_sku
+
+  tags = local.common_tags
 }
 
 resource "azurerm_servicebus_queue" "this" {
