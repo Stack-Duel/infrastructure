@@ -113,7 +113,6 @@ jobs:
         run: |
           set -o pipefail
           terraform plan -input=false -no-color -lock=false > plan.txt 2>&1 || echo "failed" > plan.failed
-          echo "::add-mask::$(head -c 0 plan.txt)"
           test ! -f plan.failed
 
       - name: Build the redacted summary
