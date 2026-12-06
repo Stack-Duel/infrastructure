@@ -159,35 +159,53 @@ variable "storage_container_name" {
   default = "uploads"
 }
 
-variable "enable_sql" {
+variable "enable_postgres" {
   type    = bool
-  default = true
+  default = false
 }
 
-variable "sql_admin_login" {
+variable "postgres_admin_login" {
   type    = string
-  default = "sqladmin"
+  default = "psqladmin"
 }
 
-variable "sql_admin_password" {
+variable "postgres_admin_password" {
   type      = string
   sensitive = true
+  default   = null
 }
 
-variable "sql_database_max_size_gb" {
-  type    = number
-  default = 32
+variable "postgres_version" {
+  type    = string
+  default = "16"
 }
 
-variable "sql_database_min_capacity" {
-  type    = number
-  default = 0.5
+variable "postgres_sku_name" {
+  type    = string
+  default = "B_Standard_B1ms"
 }
 
-variable "sql_database_auto_pause_delay_in_minutes" {
+variable "postgres_storage_mb" {
   type    = number
-  default = 60
+  default = 32768
 }
+
+variable "postgres_backup_retention_days" {
+  type    = number
+  default = 7
+}
+
+variable "postgres_zone" {
+  type    = string
+  default = "2"
+}
+
+variable "postgres_database_name" {
+  type    = string
+  default = "algowars"
+}
+
+
 variable "enable_service_bus" {
   type    = bool
   default = false

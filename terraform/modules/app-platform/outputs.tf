@@ -32,12 +32,8 @@ output "app_insights_connection_string" {
   sensitive = true
 }
 
-output "sql_server_fqdn" {
-  value = var.enable_sql ? azurerm_mssql_server.this[0].fully_qualified_domain_name : null
-}
-
-output "sql_database_name" {
-  value = var.enable_sql ? azurerm_mssql_database.this[0].name : null
+output "postgres_fqdn" {
+  value = var.enable_postgres ? azurerm_postgresql_flexible_server.this[0].fqdn : null
 }
 
 output "storage_account_name" {
