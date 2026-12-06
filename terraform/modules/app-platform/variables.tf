@@ -207,3 +207,13 @@ variable "service_bus_message_ttl" {
   type    = string
   default = "P10675199DT2H48M5.4775807S"
 }
+
+variable "enable_container_app" {
+  type    = bool
+  default = true
+}
+
+variable "enable_static_web_app" {
+  type    = bool
+  default = true
+}

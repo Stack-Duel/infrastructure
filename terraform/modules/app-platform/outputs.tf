@@ -11,19 +11,19 @@ output "resource_group_ids" {
 }
 
 output "container_app_id" {
-  value = azurerm_container_app.api.id
+  value = one(azurerm_container_app.api[*].id)
 }
 
 output "container_app_fqdn" {
-  value = azurerm_container_app.api.latest_revision_fqdn
+  value = one(azurerm_container_app.api[*].latest_revision_fqdn)
 }
 
 output "static_web_app_default_hostname" {
-  value = azurerm_static_web_app.client.default_host_name
+  value = one(azurerm_static_web_app.client[*].default_host_name)
 }
 
 output "static_web_app_api_key" {
-  value     = azurerm_static_web_app.client.api_key
+  value     = one(azurerm_static_web_app.client[*].api_key)
   sensitive = true
 }
 
