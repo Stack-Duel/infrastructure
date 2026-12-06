@@ -2,7 +2,7 @@ terraform {
   cloud {
     organization = "stack-duel"
     workspaces {
-      name = "Prod"
+      name = "Production"
     }
   }
 
