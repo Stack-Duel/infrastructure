@@ -240,3 +240,13 @@ variable "extra_tags" {
   type    = map(string)
   default = {}
 }
+
+variable "enable_key_vault" {
+  type    = bool
+  default = false
+}
+
+variable "key_vault_purge_protection" {
+  type    = bool
+  default = true
+}

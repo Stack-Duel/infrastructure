@@ -19,6 +19,8 @@ module "prod" {
   enable_postgres      = true
   postgres_admin_login = "psqladmin"
 
+  enable_key_vault = true
+
   enable_container_app  = false
   enable_static_web_app = false
 

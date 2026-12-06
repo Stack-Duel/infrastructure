@@ -48,3 +48,11 @@ output "postgres_admin_password" {
   value     = var.enable_postgres ? coalesce(var.postgres_admin_password, one(random_password.postgres_admin[*].result)) : null
   sensitive = true
 }
+
+output "key_vault_id" {
+  value = var.enable_key_vault ? azurerm_key_vault.this[0].id : null
+}
+
+output "key_vault_uri" {
+  value = var.enable_key_vault ? azurerm_key_vault.this[0].vault_uri : null
+}
