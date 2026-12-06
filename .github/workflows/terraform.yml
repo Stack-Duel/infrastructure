@@ -93,20 +93,32 @@ jobs:
           set -o pipefail
           terraform plan -input=false -no-color -lock=false 2>&1 | tee plan.txt
 
-      - name: Comment the plan
+      - name: Comment the plan summary
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         if: always()
         with:
           script: |
             const fs = require("fs");
             const path = "terraform/environments/scrum/plan.txt";
-            const raw = fs.existsSync(path) ? fs.readFileSync(path, "utf8") : "No plan output.";
+            const raw = fs.existsSync(path) ? fs.readFileSync(path, "utf8") : "";
+
+            // Plan output contains app settings and connection strings in clear
+            // text, so only the counts and resource addresses are posted here.
+            const summary = raw
+              .split("\n")
+              .filter((line) =>
+                /^(Plan:|No changes|Error:)/.test(line.trim()) ||
+                /^\s+# \S+ (will be|must be)/.test(line)
+              )
+              .join("\n");
+
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const body = [
               "### Plan: scrum",
               "",
-              "```",
-              raw.length > 60000 ? raw.slice(-60000) : raw,
-              "```",
+              summary ? "```\n" + summary.slice(0, 60000) + "\n```" : "_No plan produced._",
+              "",
+              `Full plan is in the [HCP Terraform run](${run}); it is not posted here because it contains secrets.`,
             ].join("\n");
 
             await github.rest.issues.createComment({
