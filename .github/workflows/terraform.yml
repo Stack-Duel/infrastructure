@@ -14,6 +14,16 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    name: Check for a cloud token
+    runs-on: ubuntu-latest
+    outputs:
+      has_token: ${{ steps.probe.outputs.has_token }}
+
+    steps:
+      - id: probe
+        run: echo "has_token=${{ secrets.TF_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
   check:
     name: Format, validate and test
     runs-on: ubuntu-latest
@@ -46,9 +56,8 @@ jobs:
   plan:
     name: Plan scrum
     runs-on: ubuntu-latest
-    needs: check
-    if: github.event_name == 'pull_request'
-    continue-on-error: true
+    needs: [check, secrets]
+    if: github.event_name == 'pull_request' && needs.secrets.outputs.has_token == 'true'
 
     permissions:
       contents: read
