@@ -1,7 +1,7 @@
 module "prod" {
   source = "../../modules/app-platform"
 
-  environment_key       = "prod"
+  environment_key       = "Production"
   region_configurations = var.region_configurations
   primary_region_key    = var.primary_region_key
   client_region_key     = var.client_region_key
