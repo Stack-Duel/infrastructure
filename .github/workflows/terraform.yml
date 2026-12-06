@@ -1,0 +1,107 @@
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "terraform/**"
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Check for a cloud token
+    runs-on: ubuntu-latest
+    outputs:
+      has_token: ${{ steps.probe.outputs.has_token }}
+
+    steps:
+      - id: probe
+        run: echo "has_token=${{ secrets.TF_API_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Format, validate and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Format
+        run: terraform fmt -check -recursive terraform
+
+      - name: Init module
+        working-directory: terraform/modules/app-platform
+        run: terraform init -backend=false -input=false
+
+      - name: Validate module
+        working-directory: terraform/modules/app-platform
+        run: terraform validate
+
+      - name: Test module
+        working-directory: terraform/modules/app-platform
+        run: terraform test
+
+  plan:
+    name: Plan scrum
+    runs-on: ubuntu-latest
+    needs: [check, secrets]
+    if: github.event_name == 'pull_request' && needs.secrets.outputs.has_token == 'true'
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Init
+        working-directory: terraform/environments/scrum
+        run: terraform init -input=false
+
+      - name: Plan
+        id: plan
+        working-directory: terraform/environments/scrum
+        run: terraform plan -input=false -no-color -lock=false 2>&1 | tee plan.txt
+
+      - name: Comment the plan
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        if: always()
+        with:
+          script: |
+            const fs = require("fs");
+            const path = "terraform/environments/scrum/plan.txt";
+            const raw = fs.existsSync(path) ? fs.readFileSync(path, "utf8") : "No plan output.";
+            const body = [
+              "### Plan: scrum",
+              "",
+              "```",
+              raw.length > 60000 ? raw.slice(-60000) : raw,
+              "```",
+            ].join("\n");
+
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });

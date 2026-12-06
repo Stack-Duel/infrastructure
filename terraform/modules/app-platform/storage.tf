@@ -10,6 +10,8 @@ resource "azurerm_storage_account" "this" {
   identity {
     type = "SystemAssigned"
   }
+
+  tags = local.common_tags
 }
 
 resource "azurerm_storage_container" "this" {

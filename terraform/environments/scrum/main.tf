@@ -10,12 +10,13 @@ module "scrum" {
 
   enable_app_insights = true
 
+  enable_service_bus      = true
+  service_bus_name_suffix = "01"
+
   enable_storage         = true
   storage_container_name = "uploads"
 
-  enable_sql         = true
-  sql_admin_login    = "sqladmin"
-  sql_admin_password = var.sql_admin_password
+  enable_sql = false
 
   container_min_replicas = 0
   container_max_replicas = 1

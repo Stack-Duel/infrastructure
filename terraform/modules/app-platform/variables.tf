@@ -159,32 +159,125 @@ variable "storage_container_name" {
   default = "uploads"
 }
 
-variable "enable_sql" {
+variable "enable_postgres" {
+  type    = bool
+  default = false
+}
+
+variable "postgres_admin_login" {
+  type    = string
+  default = "psqladmin"
+}
+
+variable "postgres_admin_password" {
+  type      = string
+  sensitive = true
+  default   = null
+}
+
+variable "postgres_version" {
+  type    = string
+  default = "16"
+}
+
+variable "postgres_sku_name" {
+  type    = string
+  default = "B_Standard_B1ms"
+}
+
+variable "postgres_storage_mb" {
+  type    = number
+  default = 32768
+}
+
+variable "postgres_backup_retention_days" {
+  type    = number
+  default = 7
+}
+
+variable "postgres_zone" {
+  type    = string
+  default = "2"
+}
+
+variable "postgres_database_name" {
+  type    = string
+  default = "algowars"
+}
+
+
+variable "enable_service_bus" {
+  type    = bool
+  default = false
+}
+
+variable "service_bus_name_suffix" {
+  type    = string
+  default = "01"
+}
+
+variable "service_bus_sku" {
+  type    = string
+  default = "Standard"
+}
+
+variable "service_bus_message_ttl" {
+  type    = string
+  default = "P10675199DT2H48M5.4775807S"
+}
+
+variable "enable_container_app" {
   type    = bool
   default = true
 }
 
-variable "sql_admin_login" {
-  type    = string
-  default = "sqladmin"
+variable "enable_static_web_app" {
+  type    = bool
+  default = true
 }
 
-variable "sql_admin_password" {
-  type      = string
+variable "extra_tags" {
+  type    = map(string)
+  default = {}
+}
+
+variable "enable_key_vault" {
+  type    = bool
+  default = false
+}
+
+variable "key_vault_purge_protection" {
+  type    = bool
+  default = true
+}
+
+variable "enable_app_service" {
+  type    = bool
+  default = false
+}
+
+variable "app_service_sku_name" {
+  type    = string
+  default = "B1"
+}
+
+variable "app_service_dotnet_version" {
+  type    = string
+  default = "9.0"
+}
+
+variable "app_service_health_check_path" {
+  type    = string
+  default = "/api/v1/health"
+}
+
+variable "extra_app_settings" {
+  type      = map(string)
+  default   = {}
   sensitive = true
 }
 
-variable "sql_database_max_size_gb" {
+variable "app_service_health_check_eviction_minutes" {
   type    = number
-  default = 32
-}
-
-variable "sql_database_min_capacity" {
-  type    = number
-  default = 0.5
-}
-
-variable "sql_database_auto_pause_delay_in_minutes" {
-  type    = number
-  default = 60
+  default = 2
 }
