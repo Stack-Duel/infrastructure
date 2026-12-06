@@ -1,6 +1,11 @@
 variable "environment_key" {
   type        = string
-  description = "Short environment identifier used in resource names, e.g. \"scrum\" or \"prod\"."
+  description = "Short environment identifier used in resource names, e.g. \"scrum\" or \"prod\". Not the Terraform Cloud workspace name."
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{2,8}$", var.environment_key))
+    error_message = "environment_key must be 2-8 lowercase alphanumeric characters. It goes into storage account and key vault names, which are length limited and reject uppercase."
+  }
 }
 
 variable "region_configurations" {
