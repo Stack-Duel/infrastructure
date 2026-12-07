@@ -34,6 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    outputs:
+      planned_sha: ${{ steps.planned.outputs.sha }}
+
     steps:
       - name: Require a plan token
         env:
@@ -51,6 +54,19 @@ jobs:
         with:
           ref: ${{ inputs.target_ref || github.ref }}
           fetch-depth: 1
+
+      - name: Record the planned commit
+        id: planned
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the workflow scripts
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          path: workflow
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
@@ -72,7 +88,7 @@ jobs:
       - name: Publish the redacted summary
         if: always()
         run: |
-          bash .github/scripts/redacted-summary.sh \
+          bash workflow/.github/scripts/redacted-summary.sh \
             "terraform/environments/${{ inputs.environment }}/plan.txt" \
             "Plan: ${{ inputs.environment }}"
 
@@ -84,11 +100,20 @@ jobs:
     environment: ${{ inputs.github_environment }}
 
     steps:
-      - name: Checkout
+      - name: Checkout the commit that was planned
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.target_ref || github.ref }}
+          ref: ${{ needs.plan.outputs.planned_sha }}
           fetch-depth: 1
+
+      - name: Checkout the workflow scripts
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+          path: workflow
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
@@ -110,6 +135,6 @@ jobs:
       - name: Publish the redacted summary
         if: always()
         run: |
-          bash .github/scripts/redacted-summary.sh \
+          bash workflow/.github/scripts/redacted-summary.sh \
             "terraform/environments/${{ inputs.environment }}/apply.txt" \
             "Apply: ${{ inputs.environment }}"

@@ -11,7 +11,7 @@ locals {
 
   container_app_secret_names = {
     for key in keys(local.container_app_secret_settings) :
-    key => lower(replace(replace(key, "__", "-"), "_", "-"))
+    key => format("setting-%s", trim(lower(replace(key, "/[^A-Za-z0-9]+/", "-")), "-"))
   }
 }
 
@@ -98,12 +98,16 @@ resource "azurerm_container_app" "api" {
     }
   }
 
-
   lifecycle {
     ignore_changes = [
       template[0].container[0].image,
       tags
     ]
+
+    precondition {
+      condition     = length(distinct(values(local.container_app_secret_names))) == length(local.container_app_secret_names)
+      error_message = "Two app settings derive the same container app secret name. Rename one of the extra_app_settings keys."
+    }
   }
 
   tags = local.common_tags

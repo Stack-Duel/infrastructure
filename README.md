@@ -55,6 +55,11 @@ The approval button therefore sits next to a plan you have already read,
 rather than before terraform has run at all. HCP plans again during the
 apply, so the two jobs cost two plans.
 
+The apply checks out the exact commit the plan job resolved, so a branch
+passed as `target_ref` cannot advance between the plan and the approval. Both
+jobs load the summary script from the workflow's own revision, which keeps a
+rollback to an older `target_ref` working.
+
 | Workflow | Trigger | Gate | Applies |
 | --- | --- | --- | --- |
 | `terraform.yml` | pull request | none | nothing (fmt, validate, test, plan) |
@@ -125,6 +130,15 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
   environment variable. Anything whose name looks like a credential becomes a
   container app secret and is referenced by `secret_name`, so it never appears
   as a plain value in the revision definition.
+  Secret names are derived as `setting-<sanitized key>`, so they cannot collide
+  with `registry-password`, and a plan time precondition rejects two keys that
+  would derive the same name.
+- Changing a secret's *value* under an unchanged name does not restart the
+  running container. Azure surfaces a new secret value only to revisions
+  started after the change, so rotate by letting the next `deploy-scrum` push
+  a revision, or restart the active one with
+  `az containerapp revision restart`. A changed secret *name* does create a
+  revision, since the env reference changes with it.
 - The API talks to Service Bus through the `api-send-listen` rule, which has
   send and listen but not manage. The namespace's own root key is never wired
   into the app.

@@ -75,6 +75,29 @@ run "credentials_reach_the_container_only_as_secret_references" {
     )) == 0
     error_message = "A secret env references a container app secret that was never declared, so the revision fails to start."
   }
+
+  assert {
+    condition = alltrue([
+      for env in azurerm_container_app.api[0].template[0].container[0].env :
+      env.secret_name == local.container_app_secret_names[env.name]
+      if contains(keys(local.container_app_secret_names), env.name)
+    ])
+    error_message = "A credential env points at a different secret than the one declared for it, so the container reads the wrong value."
+  }
+
+  assert {
+    condition = alltrue([
+      for env in azurerm_container_app.api[0].template[0].container[0].env :
+      env.value == local.container_app_plain_settings[env.name]
+      if contains(keys(local.container_app_plain_settings), env.name)
+    ])
+    error_message = "A plain setting reached the container with a different value than the module computed."
+  }
+
+  assert {
+    condition     = !contains(values(local.container_app_secret_names), "registry-password")
+    error_message = "A setting derived the registry-password secret name, which would collide with the registry credential."
+  }
 }
 
 run "the_api_gets_a_send_listen_rule_without_manage_rights" {
