@@ -1,0 +1,35 @@
+name: Apply Scrum
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "terraform/**"
+      - ".github/workflows/apply-scrum.yml"
+      - ".github/workflows/apply-template.yml"
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: Branch or commit SHA to apply.
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-scrum
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    uses: ./.github/workflows/apply-template.yml
+    with:
+      environment: scrum
+      github_environment: Scrum
+      target_ref: ${{ inputs.target_ref || github.sha }}
+    secrets:
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      TF_PLAN_TOKEN: ${{ secrets.TF_PLAN_TOKEN }}

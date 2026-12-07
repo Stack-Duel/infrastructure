@@ -38,3 +38,14 @@ resource "azurerm_servicebus_queue" "this" {
   requires_duplicate_detection         = false
   dead_lettering_on_message_expiration = false
 }
+
+resource "azurerm_servicebus_namespace_authorization_rule" "api" {
+  count = var.enable_service_bus ? 1 : 0
+
+  name         = "api-send-listen"
+  namespace_id = azurerm_servicebus_namespace.this[0].id
+
+  listen = true
+  send   = true
+  manage = false
+}

@@ -23,3 +23,8 @@ output "aiven_pg_service_uri" {
   value     = aiven_pg.sql.service_uri
   sensitive = true
 }
+
+output "service_bus_connection_string" {
+  value     = module.scrum.service_bus_connection_string
+  sensitive = true
+}

@@ -8,22 +8,24 @@ Stack Duel Infrastructure
 terraform/
   modules/
     app-platform/   Shared module: resource group(s), Container App (Linux
-                     container, websockets work natively), Azure SQL
-                     Database (serverless, Always Free limit), storage
-                     account, static web app client, Log Analytics + App
-                     Insights, subscription budget,
-                     (redirect URLs, allowlist, JWT template, Svix).
+                     container, websockets work natively), optional Postgres
+                     flexible server, optional Key Vault, storage account and
+                     container, static web app client, Log Analytics + App
+                     Insights, Service Bus namespace with its queues and the
+                     api-send-listen rule, subscription budget and alerts.
   environments/
-    scrum/           Non-prod/dev environment. Container App scaled to
-                      zero by default, Azure SQL serverless on the Always
-                      Free limit.
+    scrum/           Non-prod/QA environment. Container App scaled to zero by
+                      default, Postgres provided by Aiven rather than Azure.
+    prod/            Production environment. Azure Postgres flexible server
+                      and Key Vault. Applied only from a cut release/vX.Y.Z
+                      branch.
 ```
 
-Everything in the `app-platform` module targets Azure's Always Free tier
-(Container Apps consumption grant, Azure SQL serverless free limit, Static
-Web Apps Free plan, Blob Storage). There is no 12-month-free or trial-credit
-resource anywhere in this config, so it runs the same way on a Pay-As-You-Go
-subscription.
+The module leans on Azure's consumption and free plans where they exist:
+the Container Apps consumption grant, Static Web Apps Free, and Blob
+Storage. The Service Bus namespace (Standard) and production's Postgres
+flexible server (`B_Standard_B1ms`) are billed, which is what the
+subscription budget and its alert thresholds watch.
 
 ## Setup
 
@@ -42,6 +44,74 @@ terraform plan -var-file="secret.tfvars"
 terraform apply -var-file="secret.tfvars"
 ```
 
+## Pipelines
+
+Both environments are HCP Terraform workspaces (`stackduel/Scrum` and
+`stackduel/Production`) in the CLI-driven workflow. GitHub Actions uploads the
+configuration and HCP executes the run; approval lives in GitHub environments.
+Each apply runs in two jobs. An ungated `plan` job publishes a redacted
+summary to the job summary, then a gated `apply` job waits for a reviewer.
+The approval button therefore sits next to a plan you have already read,
+rather than before terraform has run at all. HCP plans again during the
+apply, so the two jobs cost two plans.
+
+| Workflow | Trigger | Gate | Applies |
+| --- | --- | --- | --- |
+| `terraform.yml` | pull request | none | nothing (fmt, validate, test, plan) |
+| `infracost.yml` | pull request | none | nothing (comments the cost change) |
+| `apply-scrum.yml` | push to `main` under `terraform/` | `Scrum` reviewer | `environments/scrum` |
+| `auto-tag-release.yml` | create `release/vX.Y.Z` | `Production` reviewer | nothing (tags, publishes release) |
+| `apply-production.yml` | push to `release/**` | `Production` reviewer | `environments/prod` |
+
+Cutting a release is the promotion step. Scrum has already applied the commit
+on `main`, so branching `release/vX.Y.Z` from `main` tags it and applies the
+same configuration to production after approval.
+
+```bash
+git switch main && git pull
+git switch -c release/v1.4.0
+git push -u origin release/v1.4.0
+```
+
+To apply a specific commit instead, run `Apply Production` manually with
+`target_ref`.
+
+Plan and apply output is written to a file and never echoed: terraform prints
+app settings and connection strings in clear text and this repository is
+public.
+Only an allowlisted summary of action counts and resource addresses reaches
+the job summary, and a tripwire suppresses even that if anything secret
+shaped survives the allowlist.
+
+### Cost estimation
+
+`infracost.yml` at the repository root declares both environments as projects.
+Infracost parses the HCL directly, so it needs no Azure or HCP credentials,
+and it comments the monthly delta on pull requests that touch `terraform/`.
+The workflow skips itself when `INFRACOST_API_KEY` is absent.
+
+The Infracost CI image is v2, which needs a **CLI v2 token** rather than a
+v0.1 API key. Create one under Organization settings, CLI tokens in the
+Infracost dashboard. A v0.1 key fails the run with an authentication error.
+
+### Prerequisites
+
+- `TF_PLAN_TOKEN` as a **repository** secret: an HCP team token with plan
+  rights. The plan job and the pull request plans run outside any GitHub
+  environment, so they cannot see environment scoped secrets.
+- `TF_API_TOKEN` as a secret on the `Scrum` and `Production` **environments**:
+  an HCP team token with apply rights. Keeping it environment scoped is what
+  stops a pull request workflow from ever holding an apply token.
+- Workspace variables in HCP, since nothing is passed from CI. Scrum needs
+  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
+  `aiven_cloud_name` and `aiven_pg_plan`; production needs `subscription_id`.
+  The first four are declared sensitive in `variables.tf`, so mark them
+  sensitive in the workspace too.
+- `TF_PLAN_PROD` as a repository variable set to `true` to include production
+  in pull request plans.
+- `INFRACOST_API_KEY` as a repository secret, holding a CLI v2 token. Without
+  it the cost workflow is skipped rather than failed.
+
 ## Notes
 
 - The container app's `image` is set to a placeholder quickstart image and
@@ -51,11 +121,20 @@ terraform apply -var-file="secret.tfvars"
   Service — keep `container_max_replicas = 1` until a Redis/SignalR Service
   backplane is added, since a self-hosted hub can't broadcast across
   replicas on its own.
-- The SQL database is enrolled in Azure's Always Free limit
-  (`useFreeLimit = true`, `freeLimitExhaustionBehavior = "AutoPause"`) via
-  an `azapi_update_resource` patch, since the azurerm provider (checked up
-  to 4.81.0) doesn't expose those two properties itself. The behavior is
-  set to `AutoPause`, not `BillForUsage` — if the monthly free vCore-second
-  allowance is exhausted the database pauses instead of silently billing.
-  Only one free database is allowed per subscription per region, so don't
-  reuse `enable_sql = true` for a second environment in the same region.
+- Every setting the module computes reaches the container app as an
+  environment variable. Anything whose name looks like a credential becomes a
+  container app secret and is referenced by `secret_name`, so it never appears
+  as a plain value in the revision definition.
+- Changing a secret's *value* under an unchanged name does not restart the
+  running container. Azure surfaces a new secret value only to revisions
+  started after the change, so rotate by letting the next `deploy-scrum` push
+  a revision, or restart the active one with
+  `az containerapp revision restart`. A changed secret *name* does create a
+  revision, since the env reference changes with it.
+- The API talks to Service Bus through the `api-send-listen` rule, which has
+  send and listen but not manage. The namespace's own root key is never wired
+  into the app.
+- Production's Postgres database carries `prevent_destroy`, so removing
+  `enable_postgres` will fail the plan rather than drop the database. The
+  admin password is generated by `random_password` and, when the Key Vault is
+  enabled, stored as `postgres-admin-password`.

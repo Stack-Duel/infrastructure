@@ -14,7 +14,7 @@ module "scrum" {
   service_bus_name_suffix = "01"
 
   enable_storage         = true
-  storage_container_name = "uploads"
+  storage_container_name = "avatars"
 
   container_min_replicas = 0
   container_max_replicas = 1
