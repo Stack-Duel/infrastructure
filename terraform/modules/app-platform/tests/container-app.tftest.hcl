@@ -1,0 +1,104 @@
+mock_provider "azurerm" {
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id       = "00000000-0000-0000-0000-00000000000a"
+      object_id       = "00000000-0000-0000-0000-00000000000b"
+      subscription_id = "00000000-0000-0000-0000-00000000000c"
+      client_id       = "00000000-0000-0000-0000-00000000000d"
+    }
+  }
+}
+
+mock_provider "azapi" {}
+
+mock_provider "random" {}
+
+variables {
+  environment_key    = "scrum"
+  primary_region_key = "centralus"
+  client_region_key  = "centralus"
+  subscription_id    = "00000000-0000-0000-0000-000000000000"
+  enable_budget      = false
+  enable_alerts      = false
+
+  region_configurations = [{
+    key            = "centralus"
+    location       = "centralus"
+    resource_group = "rg-sd-scrum-centralus-01"
+  }]
+}
+
+run "the_container_receives_every_wired_setting" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+    enable_postgres      = true
+    enable_storage       = true
+    enable_service_bus   = true
+    enable_app_insights  = true
+  }
+
+  assert {
+    condition = length(setsubtract(
+      keys(local.wired_app_settings),
+      [for env in azurerm_container_app.api[0].template[0].container[0].env : env.name]
+    )) == 0
+    error_message = "A setting the module computes never reached the container, so the API boots without it."
+  }
+}
+
+run "credentials_reach_the_container_only_as_secret_references" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+    enable_postgres      = true
+    enable_storage       = true
+    enable_service_bus   = true
+    enable_app_insights  = true
+  }
+
+  assert {
+    condition = alltrue([
+      for env in azurerm_container_app.api[0].template[0].container[0].env :
+      env.secret_name != null && env.secret_name != ""
+      if can(regex("(?i)connection_?string|password|secret|api_?key", env.name))
+    ])
+    error_message = "A credential was set as a plain container env value, which exposes it in the revision definition."
+  }
+
+  assert {
+    condition = length(setsubtract(
+      values(local.container_app_secret_names),
+      [for secret in azurerm_container_app.api[0].secret : secret.name]
+    )) == 0
+    error_message = "A secret env references a container app secret that was never declared, so the revision fails to start."
+  }
+}
+
+run "the_api_gets_a_send_listen_rule_without_manage_rights" {
+  command = plan
+
+  variables {
+    enable_service_bus = true
+  }
+
+  assert {
+    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].name == "api-send-listen"
+    error_message = "The server reads a connection string for api-send-listen; renaming it breaks messaging."
+  }
+
+  assert {
+    condition = alltrue([
+      azurerm_servicebus_namespace_authorization_rule.api[0].send,
+      azurerm_servicebus_namespace_authorization_rule.api[0].listen,
+    ])
+    error_message = "The API both publishes and consumes, so it needs send and listen."
+  }
+
+  assert {
+    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].manage == false
+    error_message = "Manage rights hand the API control of the namespace it only needs to use."
+  }
+}

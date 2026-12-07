@@ -64,3 +64,8 @@ output "api_default_hostname" {
 output "api_principal_id" {
   value = var.enable_app_service ? azurerm_linux_web_app.api[0].identity[0].principal_id : null
 }
+
+output "service_bus_connection_string" {
+  value     = var.enable_service_bus ? azurerm_servicebus_namespace_authorization_rule.api[0].primary_connection_string : null
+  sensitive = true
+}

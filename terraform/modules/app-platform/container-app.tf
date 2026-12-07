@@ -1,3 +1,20 @@
+locals {
+  container_app_secret_settings = {
+    for key, value in local.wired_app_settings : key => value
+    if can(regex("(?i)connection_?string|password|secret|api_?key", key))
+  }
+
+  container_app_plain_settings = {
+    for key, value in local.wired_app_settings : key => value
+    if !can(regex("(?i)connection_?string|password|secret|api_?key", key))
+  }
+
+  container_app_secret_names = {
+    for key in keys(local.container_app_secret_settings) :
+    key => lower(replace(replace(key, "__", "-"), "_", "-"))
+  }
+}
+
 resource "azurerm_container_app_environment" "api" {
   count = var.enable_container_app ? 1 : 0
 
@@ -26,6 +43,22 @@ resource "azurerm_container_app" "api" {
       image  = var.container_image
       cpu    = var.container_cpu
       memory = var.container_memory
+
+      dynamic "env" {
+        for_each = local.container_app_plain_settings
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = local.container_app_secret_settings
+        content {
+          name        = env.key
+          secret_name = local.container_app_secret_names[env.key]
+        }
+      }
     }
   }
 
@@ -48,6 +81,14 @@ resource "azurerm_container_app" "api" {
     }
   }
 
+  dynamic "secret" {
+    for_each = local.container_app_secret_settings
+    content {
+      name  = local.container_app_secret_names[secret.key]
+      value = secret.value
+    }
+  }
+
   dynamic "registry" {
     for_each = var.container_registry_server != null ? [1] : []
     content {
@@ -56,6 +97,7 @@ resource "azurerm_container_app" "api" {
       password_secret_name = "registry-password"
     }
   }
+
 
   lifecycle {
     ignore_changes = [
