@@ -1,6 +1,6 @@
 terraform {
   cloud {
-    organization = "stack-duel"
+    organization = "stackduel"
     workspaces {
       name = "Scrum"
     }
@@ -10,11 +10,15 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 5.16"
+      version = "~> 4.64"
     }
     azapi = {
       source  = "Azure/azapi"
       version = "~> 2.14"
+    }
+    aiven = {
+      source  = "aiven/aiven"
+      version = "~> 4.0"
     }
   }
 }

@@ -16,8 +16,6 @@ module "scrum" {
   enable_storage         = true
   storage_container_name = "uploads"
 
-  enable_sql = false
-
   container_min_replicas = 0
   container_max_replicas = 1
 

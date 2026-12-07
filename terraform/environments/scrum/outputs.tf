@@ -16,10 +16,10 @@ output "app_insights_connection_string" {
   sensitive = true
 }
 
-output "sql_server_fqdn" {
-  value = module.scrum.sql_server_fqdn
-}
-
 output "storage_account_name" {
   value = module.scrum.storage_account_name
+}
+output "aiven_pg_service_uri" {
+  value     = aiven_pg.sql.service_uri
+  sensitive = true
 }

@@ -1,8 +1,8 @@
 terraform {
   cloud {
-    organization = "stack-duel"
+    organization = "stackduel"
     workspaces {
-      name = "Prod"
+      name = "Production"
     }
   }
 
@@ -10,7 +10,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 5.16"
+      version = "~> 4.64"
     }
     azapi = {
       source  = "Azure/azapi"
