@@ -14,6 +14,15 @@ if [ ! -f "$output_file" ]; then
   exit 0
 fi
 
+run_url=$(grep -oE 'https://app\.terraform\.io/app/[A-Za-z0-9_./-]*runs/run-[A-Za-z0-9]+' "$output_file" | head -1 || true)
+
+if [ -n "$run_url" ]; then
+  {
+    echo "[Full run in HCP Terraform]($run_url)"
+    echo
+  } >> "$GITHUB_STEP_SUMMARY"
+fi
+
 allowlisted=$(mktemp)
 grep -E '^(Apply complete|Plan:|No changes|Error:)' "$output_file" > "$allowlisted" 2>/dev/null || true
 grep -E '^[[:space:]]+# [^ ]+ (will be|must be)' "$output_file" >> "$allowlisted" 2>/dev/null || true
