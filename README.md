@@ -8,24 +8,24 @@ Stack Duel Infrastructure
 terraform/
   modules/
     app-platform/   Shared module: resource group(s), Container App (Linux
-                     container, websockets work natively), Azure SQL
-                     Database (serverless, Always Free limit), storage
-                     account, static web app client, Log Analytics + App
-                     Insights, subscription budget,
-                     (redirect URLs, allowlist, JWT template, Svix).
+                     container, websockets work natively), optional Postgres
+                     flexible server, optional Key Vault, storage account and
+                     container, static web app client, Log Analytics + App
+                     Insights, Service Bus namespace with its queues and the
+                     api-send-listen rule, subscription budget and alerts.
   environments/
-    scrum/           Non-prod/dev environment. Container App scaled to
-                      zero by default, Azure SQL serverless on the Always
-                      Free limit.
-    prod/            Production environment. Applied only from a cut
-                      release/vX.Y.Z branch.
+    scrum/           Non-prod/QA environment. Container App scaled to zero by
+                      default, Postgres provided by Aiven rather than Azure.
+    prod/            Production environment. Azure Postgres flexible server
+                      and Key Vault. Applied only from a cut release/vX.Y.Z
+                      branch.
 ```
 
-Everything in the `app-platform` module targets Azure's Always Free tier
-(Container Apps consumption grant, Azure SQL serverless free limit, Static
-Web Apps Free plan, Blob Storage). There is no 12-month-free or trial-credit
-resource anywhere in this config, so it runs the same way on a Pay-As-You-Go
-subscription.
+The module leans on Azure's consumption and free plans where they exist:
+the Container Apps consumption grant, Static Web Apps Free, and Blob
+Storage. The Service Bus namespace (Standard) and production's Postgres
+flexible server (`B_Standard_B1ms`) are billed, which is what the
+subscription budget and its alert thresholds watch.
 
 ## Setup
 
@@ -49,6 +49,11 @@ terraform apply -var-file="secret.tfvars"
 Both environments are HCP Terraform workspaces (`stackduel/Scrum` and
 `stackduel/Production`) in the CLI-driven workflow. GitHub Actions uploads the
 configuration and HCP executes the run; approval lives in GitHub environments.
+Each apply runs in two jobs. An ungated `plan` job publishes a redacted
+summary to the job summary, then a gated `apply` job waits for a reviewer.
+The approval button therefore sits next to a plan you have already read,
+rather than before terraform has run at all. HCP plans again during the
+apply, so the two jobs cost two plans.
 
 | Workflow | Trigger | Gate | Applies |
 | --- | --- | --- | --- |
@@ -71,8 +76,9 @@ git push -u origin release/v1.4.0
 To apply a specific commit instead, run `Apply Production` manually with
 `target_ref`.
 
-Apply output is written to a file and never echoed: terraform prints app
-settings and connection strings in clear text and this repository is public.
+Plan and apply output is written to a file and never echoed: terraform prints
+app settings and connection strings in clear text and this repository is
+public.
 Only an allowlisted summary of action counts and resource addresses reaches
 the job summary, and a tripwire suppresses even that if anything secret
 shaped survives the allowlist.
@@ -112,11 +118,14 @@ estimate to be near zero and to flag anything that silently leaves it.
   Service — keep `container_max_replicas = 1` until a Redis/SignalR Service
   backplane is added, since a self-hosted hub can't broadcast across
   replicas on its own.
-- The SQL database is enrolled in Azure's Always Free limit
-  (`useFreeLimit = true`, `freeLimitExhaustionBehavior = "AutoPause"`) via
-  an `azapi_update_resource` patch, since the azurerm provider (checked up
-  to 4.81.0) doesn't expose those two properties itself. The behavior is
-  set to `AutoPause`, not `BillForUsage` — if the monthly free vCore-second
-  allowance is exhausted the database pauses instead of silently billing.
-  Only one free database is allowed per subscription per region, so don't
-  reuse `enable_sql = true` for a second environment in the same region.
+- Every setting the module computes reaches the container app as an
+  environment variable. Anything whose name looks like a credential becomes a
+  container app secret and is referenced by `secret_name`, so it never appears
+  as a plain value in the revision definition.
+- The API talks to Service Bus through the `api-send-listen` rule, which has
+  send and listen but not manage. The namespace's own root key is never wired
+  into the app.
+- Production's Postgres database carries `prevent_destroy`, so removing
+  `enable_postgres` will fail the plan rather than drop the database. The
+  admin password is generated by `random_password` and, when the Key Vault is
+  enabled, stored as `postgres-admin-password`.
