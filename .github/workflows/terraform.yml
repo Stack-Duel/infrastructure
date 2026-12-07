@@ -137,12 +137,18 @@ jobs:
 
           sort -o summary.txt summary.txt
 
+          # Only the run URL shape, so no other string from the plan can ride
+          # along into the comment.
+          run_url=$(grep -oE 'https://app\.terraform\.io/app/[A-Za-z0-9_./-]*runs/run-[A-Za-z0-9]+' plan.txt | head -1 || true)
+          echo "run_url=$run_url" >> "$GITHUB_OUTPUT"
+
       - name: Comment the summary
         if: always() && steps.enabled.outputs.run == 'true' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           ENVIRONMENT: ${{ matrix.environment }}
           SUPPRESSED: ${{ steps.summary.outputs.suppressed }}
+          HCP_RUN_URL: ${{ steps.summary.outputs.run_url }}
         with:
           script: |
             const fs = require("fs");
@@ -160,12 +166,21 @@ jobs:
               detail = "_No plan produced. See the run._";
             }
 
+            const hcpRun = /^https:\/\/app\.terraform\.io\/app\/[A-Za-z0-9_./-]*runs\/run-[A-Za-z0-9]+$/
+              .test(process.env.HCP_RUN_URL || "")
+              ? process.env.HCP_RUN_URL
+              : "";
+
+            const closing = hcpRun
+              ? `Counts and resource addresses only. The full plan contains secrets and stays in the [HCP run](${hcpRun}) and the [Actions run](${run}).`
+              : `Counts and resource addresses only. The full plan contains secrets and stays in HCP Terraform and the [Actions run](${run}).`;
+
             const body = [
               `### Plan: ${environment}`,
               "",
               detail,
               "",
-              `Counts and resource addresses only — the full plan contains secrets and stays in the [run](${run}) and HCP Terraform.`,
+              closing,
             ].join("\n");
 
             await github.rest.issues.createComment({
