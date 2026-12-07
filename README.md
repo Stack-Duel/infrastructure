@@ -90,15 +90,18 @@ Infracost parses the HCL directly, so it needs no Azure or HCP credentials,
 and it comments the monthly delta on pull requests that touch `terraform/`.
 The workflow skips itself when `INFRACOST_API_KEY` is absent.
 
-Most of this configuration is on Azure's Always Free tier, so expect the
-estimate to be near zero and to flag anything that silently leaves it.
+The Infracost CI image is v2, which needs a **CLI v2 token** rather than a
+v0.1 API key. Create one under Organization settings, CLI tokens in the
+Infracost dashboard. A v0.1 key fails the run with an authentication error.
 
 ### Prerequisites
 
-- `TF_API_TOKEN`, an HCP team token with apply rights on both workspaces. It
-  already exists as a repository secret, which the environment jobs inherit.
-  Scoping it to the `Scrum` and `Production` environments instead would keep
-  it out of pull request workflows.
+- `TF_PLAN_TOKEN` as a **repository** secret: an HCP team token with plan
+  rights. The plan job and the pull request plans run outside any GitHub
+  environment, so they cannot see environment scoped secrets.
+- `TF_API_TOKEN` as a secret on the `Scrum` and `Production` **environments**:
+  an HCP team token with apply rights. Keeping it environment scoped is what
+  stops a pull request workflow from ever holding an apply token.
 - Workspace variables in HCP, since nothing is passed from CI. Scrum needs
   `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
   `aiven_cloud_name` and `aiven_pg_plan`; production needs `subscription_id`.
@@ -106,8 +109,8 @@ estimate to be near zero and to flag anything that silently leaves it.
   sensitive in the workspace too.
 - `TF_PLAN_PROD` as a repository variable set to `true` to include production
   in pull request plans.
-- `INFRACOST_API_KEY` as a repository secret, from `infracost auth login`.
-  Without it the cost workflow is skipped rather than failed.
+- `INFRACOST_API_KEY` as a repository secret, holding a CLI v2 token. Without
+  it the cost workflow is skipped rather than failed.
 
 ## Notes
 
