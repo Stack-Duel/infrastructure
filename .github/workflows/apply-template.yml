@@ -1,0 +1,104 @@
+name: Apply (template)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Environment directory under terraform/environments.
+        required: true
+        type: string
+      github_environment:
+        description: GitHub environment that gates the apply.
+        required: true
+        type: string
+      target_ref:
+        description: Branch or commit SHA to apply.
+        required: false
+        type: string
+      terraform_version:
+        required: false
+        type: string
+        default: "1.17.3"
+    secrets:
+      TF_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: ${{ inputs.github_environment }}
+
+    steps:
+      - name: Require a cloud token
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$TF_API_TOKEN" ]; then
+            echo "TF_API_TOKEN is not available to the ${{ inputs.github_environment }} environment."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.target_ref || github.ref }}
+          fetch-depth: 1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+          terraform_wrapper: false
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Init
+        working-directory: terraform/environments/${{ inputs.environment }}
+        run: terraform init -input=false
+
+      - name: Apply without echoing output
+        working-directory: terraform/environments/${{ inputs.environment }}
+        run: |
+          terraform apply -input=false -auto-approve -no-color > apply.txt 2>&1 || echo "failed" > apply.failed
+          test ! -f apply.failed
+
+      - name: Publish the redacted summary
+        if: always()
+        working-directory: terraform/environments/${{ inputs.environment }}
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ ! -f apply.txt ]; then
+            echo "### Apply: $ENVIRONMENT" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            echo "_No apply produced. See the run._" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          grep -E '^(Apply complete|Plan:|No changes|Error:)' apply.txt > summary.txt 2>/dev/null || true
+          grep -E '^[[:space:]]+# [^ ]+ (will be|must be)' apply.txt >> summary.txt 2>/dev/null || true
+
+          if grep -qiE 'AccountKey=|SharedAccessKey|Password=|AVNS_|InstrumentationKey=|BEGIN [A-Z ]*PRIVATE KEY|client_secret|api_token|[A-Za-z0-9+/]{60,}={0,2}' summary.txt; then
+            echo "### Apply: $ENVIRONMENT" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+            echo "_Summary withheld: the redaction check matched. See HCP Terraform._" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          sort -o summary.txt summary.txt
+
+          {
+            echo "### Apply: $ENVIRONMENT"
+            echo
+            echo '```'
+            head -c 50000 summary.txt
+            echo '```'
+            echo
+            echo "Counts and resource addresses only. The full output stays in the run and HCP Terraform."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -17,6 +17,8 @@ terraform/
     scrum/           Non-prod/dev environment. Container App scaled to
                       zero by default, Azure SQL serverless on the Always
                       Free limit.
+    prod/            Production environment. Applied only from a cut
+                      release/vX.Y.Z branch.
 ```
 
 Everything in the `app-platform` module targets Azure's Always Free tier
@@ -41,6 +43,52 @@ terraform init
 terraform plan -var-file="secret.tfvars"
 terraform apply -var-file="secret.tfvars"
 ```
+
+## Pipelines
+
+Both environments are HCP Terraform workspaces (`stackduel/Scrum` and
+`stackduel/Production`) in the CLI-driven workflow. GitHub Actions uploads the
+configuration and HCP executes the run; approval lives in GitHub environments.
+
+| Workflow | Trigger | Gate | Applies |
+| --- | --- | --- | --- |
+| `terraform.yml` | pull request | none | nothing (fmt, validate, test, plan) |
+| `apply-scrum.yml` | push to `main` under `terraform/` | `Scrum` reviewer | `environments/scrum` |
+| `auto-tag-release.yml` | create `release/vX.Y.Z` | `Production` reviewer | nothing (tags, publishes release) |
+| `apply-production.yml` | push to `release/**` | `Production` reviewer | `environments/prod` |
+
+Cutting a release is the promotion step. Scrum has already applied the commit
+on `main`, so branching `release/vX.Y.Z` from `main` tags it and applies the
+same configuration to production after approval.
+
+```bash
+git switch main && git pull
+git switch -c release/v1.4.0
+git push -u origin release/v1.4.0
+```
+
+To apply a specific commit instead, run `Apply Production` manually with
+`target_ref`.
+
+Apply output is written to a file and never echoed: terraform prints app
+settings and connection strings in clear text and this repository is public.
+Only an allowlisted summary of action counts and resource addresses reaches
+the job summary, and a tripwire suppresses even that if anything secret
+shaped survives the allowlist.
+
+### Prerequisites
+
+- `TF_API_TOKEN`, an HCP team token with apply rights on both workspaces. It
+  already exists as a repository secret, which the environment jobs inherit.
+  Scoping it to the `Scrum` and `Production` environments instead would keep
+  it out of pull request workflows.
+- Workspace variables in HCP, since nothing is passed from CI. Scrum needs
+  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
+  `aiven_cloud_name` and `aiven_pg_plan`; production needs `subscription_id`.
+  The first four are declared sensitive in `variables.tf`, so mark them
+  sensitive in the workspace too.
+- `TF_PLAN_PROD` as a repository variable set to `true` to include production
+  in pull request plans.
 
 ## Notes
 

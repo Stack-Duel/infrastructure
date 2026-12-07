@@ -36,3 +36,5 @@ summary.txt
 plan.failed
 *.tfplan
 *.tfplan.json
+apply.txt
+apply.failed
