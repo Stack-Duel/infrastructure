@@ -1,0 +1,7 @@
+version: 0.1
+
+projects:
+  - path: terraform/environments/scrum
+    name: scrum
+  - path: terraform/environments/prod
+    name: prod

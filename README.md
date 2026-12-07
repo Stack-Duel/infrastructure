@@ -53,6 +53,7 @@ configuration and HCP executes the run; approval lives in GitHub environments.
 | Workflow | Trigger | Gate | Applies |
 | --- | --- | --- | --- |
 | `terraform.yml` | pull request | none | nothing (fmt, validate, test, plan) |
+| `infracost.yml` | pull request | none | nothing (comments the cost change) |
 | `apply-scrum.yml` | push to `main` under `terraform/` | `Scrum` reviewer | `environments/scrum` |
 | `auto-tag-release.yml` | create `release/vX.Y.Z` | `Production` reviewer | nothing (tags, publishes release) |
 | `apply-production.yml` | push to `release/**` | `Production` reviewer | `environments/prod` |
@@ -76,6 +77,16 @@ Only an allowlisted summary of action counts and resource addresses reaches
 the job summary, and a tripwire suppresses even that if anything secret
 shaped survives the allowlist.
 
+### Cost estimation
+
+`infracost.yml` at the repository root declares both environments as projects.
+Infracost parses the HCL directly, so it needs no Azure or HCP credentials,
+and it comments the monthly delta on pull requests that touch `terraform/`.
+The workflow skips itself when `INFRACOST_API_KEY` is absent.
+
+Most of this configuration is on Azure's Always Free tier, so expect the
+estimate to be near zero and to flag anything that silently leaves it.
+
 ### Prerequisites
 
 - `TF_API_TOKEN`, an HCP team token with apply rights on both workspaces. It
@@ -89,6 +100,8 @@ shaped survives the allowlist.
   sensitive in the workspace too.
 - `TF_PLAN_PROD` as a repository variable set to `true` to include production
   in pull request plans.
+- `INFRACOST_API_KEY` as a repository secret, from `infracost auth login`.
+  Without it the cost workflow is skipped rather than failed.
 
 ## Notes
 
