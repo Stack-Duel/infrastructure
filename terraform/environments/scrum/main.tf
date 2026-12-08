@@ -24,8 +24,8 @@ module "scrum" {
   subscription_id   = var.subscription_id
   budget_name       = "monthly-budget"
   budget_amount     = 5
-  budget_start_date = "2026-10-01T00:00:00Z"
-  budget_end_date   = "2026-12-31T23:59:59Z"
+  budget_start_date = "2026-12-01T00:00:00Z"
+  budget_end_date   = "2036-12-01T00:00:00Z"
   budget_thresholds = [3, 5]
   contact_emails    = var.contact_emails
 }
