@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   plan:
-    name: Plan ${{ inputs.environment }}
+    name: Pre-apply plan ${{ inputs.environment }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -100,6 +100,17 @@ jobs:
     environment: ${{ inputs.github_environment }}
 
     steps:
+      - name: Require an apply token
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$TF_API_TOKEN" ]; then
+            echo "TF_API_TOKEN is not available to the ${{ inputs.github_environment }} environment."
+            exit 1
+          fi
+
       - name: Checkout the commit that was planned
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
