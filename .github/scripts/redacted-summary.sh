@@ -24,7 +24,7 @@ if [ -n "$run_url" ]; then
 fi
 
 allowlisted=$(mktemp)
-grep -E '^(Apply complete|Plan:|No changes|Error:)' "$output_file" > "$allowlisted" 2>/dev/null || true
+grep -E '^(Apply complete|Plan:|No changes)' "$output_file" > "$allowlisted" 2>/dev/null || true
 grep -E '^[[:space:]]+# [^ ]+ (will be|must be)' "$output_file" >> "$allowlisted" 2>/dev/null || true
 
 if grep -qiE 'AccountKey=|SharedAccessKey|Password=|AVNS_|InstrumentationKey=|BEGIN [A-Z ]*PRIVATE KEY|client_secret|api_token|[A-Za-z0-9+/]{60,}={0,2}' "$allowlisted"; then
