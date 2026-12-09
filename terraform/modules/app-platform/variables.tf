@@ -286,3 +286,18 @@ variable "app_service_health_check_eviction_minutes" {
   type    = number
   default = 2
 }
+
+variable "enable_diagnostic_logging" {
+  type    = bool
+  default = false
+}
+
+variable "enable_storage_access_logging" {
+  type    = bool
+  default = false
+}
+
+variable "manage_key_vault_role_assignments" {
+  type    = bool
+  default = true
+}

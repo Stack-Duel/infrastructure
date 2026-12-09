@@ -19,6 +19,12 @@ module "scrum" {
   container_min_replicas = 0
   container_max_replicas = 1
 
+  enable_key_vault                  = true
+  key_vault_purge_protection        = false
+  manage_key_vault_role_assignments = false
+
+  enable_diagnostic_logging = true
+
   enable_budget     = true
   enable_alerts     = true
   subscription_id   = var.subscription_id
