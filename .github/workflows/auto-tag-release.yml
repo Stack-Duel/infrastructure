@@ -66,8 +66,10 @@ jobs:
           git push origin "${TAG}"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
-        with:
-          tag_name: ${{ steps.validate.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.validate.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          gh release create "${TAG}" --title "${TAG}" --generate-notes
