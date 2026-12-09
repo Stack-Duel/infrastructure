@@ -28,3 +28,15 @@ output "service_bus_connection_string" {
   value     = module.scrum.service_bus_connection_string
   sensitive = true
 }
+
+output "container_app_principal_id" {
+  value = module.scrum.container_app_principal_id
+}
+
+output "key_vault_name" {
+  value = module.scrum.key_vault_name
+}
+
+output "key_vault_uri" {
+  value = module.scrum.key_vault_uri
+}

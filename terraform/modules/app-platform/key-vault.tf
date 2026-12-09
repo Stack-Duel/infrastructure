@@ -17,7 +17,7 @@ resource "azurerm_key_vault" "this" {
 }
 
 resource "azurerm_role_assignment" "key_vault_secrets_officer" {
-  count = var.enable_key_vault ? 1 : 0
+  count = var.enable_key_vault && var.manage_key_vault_role_assignments ? 1 : 0
 
   scope                = azurerm_key_vault.this[0].id
   role_definition_name = "Key Vault Secrets Officer"
