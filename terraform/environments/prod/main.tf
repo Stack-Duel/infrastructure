@@ -28,6 +28,11 @@ module "prod" {
   enable_container_app  = false
   enable_static_web_app = false
 
+  enable_migration_job        = true
+  container_registry_server   = var.container_registry_server
+  container_registry_username = var.container_registry_username
+  container_registry_password = var.container_registry_password
+
   enable_budget   = false
   enable_alerts   = false
   subscription_id = var.subscription_id
