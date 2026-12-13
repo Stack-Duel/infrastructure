@@ -301,3 +301,24 @@ variable "manage_key_vault_role_assignments" {
   type    = bool
   default = true
 }
+
+variable "enable_migration_job" {
+  type    = bool
+  default = false
+}
+
+variable "migration_job_image" {
+  type    = string
+  default = "mcr.microsoft.com/k8se/quickstart:latest"
+}
+
+variable "migration_job_timeout_seconds" {
+  type    = number
+  default = 1800
+}
+
+variable "migration_job_connection_string" {
+  type      = string
+  default   = null
+  sensitive = true
+}

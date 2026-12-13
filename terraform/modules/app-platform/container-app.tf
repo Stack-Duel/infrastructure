@@ -16,7 +16,7 @@ locals {
 }
 
 resource "azurerm_container_app_environment" "api" {
-  count = var.enable_container_app ? 1 : 0
+  count = var.enable_container_app || var.enable_migration_job ? 1 : 0
 
   name                       = "cae-sdapi-${var.environment_key}-${var.primary_region_key}-${var.resource_name_suffix}"
   location                   = azurerm_resource_group.this[var.primary_region_key].location

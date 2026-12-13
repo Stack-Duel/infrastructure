@@ -77,3 +77,11 @@ output "container_app_principal_id" {
 output "key_vault_name" {
   value = var.enable_key_vault ? azurerm_key_vault.this[0].name : null
 }
+
+output "migration_job_name" {
+  value = one(azurerm_container_app_job.migrate[*].name)
+}
+
+output "migration_job_principal_id" {
+  value = one(azurerm_container_app_job.migrate[*].identity[0].principal_id)
+}
