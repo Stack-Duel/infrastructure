@@ -19,6 +19,12 @@ module "scrum" {
   container_min_replicas = 0
   container_max_replicas = 1
 
+  container_app_jobs = {
+    dbcheck = {
+      args = ["database-check"]
+    }
+  }
+
   enable_key_vault                  = true
   key_vault_purge_protection        = false
   manage_key_vault_role_assignments = false

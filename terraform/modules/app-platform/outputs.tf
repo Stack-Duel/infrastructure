@@ -77,3 +77,8 @@ output "container_app_principal_id" {
 output "key_vault_name" {
   value = var.enable_key_vault ? azurerm_key_vault.this[0].name : null
 }
+
+output "container_app_job_names" {
+  description = "Names of the Container Apps Jobs that share the jobs image."
+  value       = sort([for job in azurerm_container_app_job.jobs : job.name])
+}

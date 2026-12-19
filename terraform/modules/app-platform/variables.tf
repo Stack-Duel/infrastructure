@@ -301,3 +301,24 @@ variable "manage_key_vault_role_assignments" {
   type    = bool
   default = true
 }
+
+variable "container_app_jobs" {
+  description = "Container Apps Jobs sharing the jobs image. Key becomes part of the resource name, so keep it short. A null cron_expression makes the job manual."
+  type = map(object({
+    args                       = list(string)
+    cron_expression            = optional(string)
+    cpu                        = optional(number, 0.25)
+    memory                     = optional(string, "0.5Gi")
+    replica_timeout_in_seconds = optional(number, 1800)
+    replica_retry_limit        = optional(number, 1)
+  }))
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for key in keys(var.container_app_jobs) :
+      length("caj-sdjobs-${key}") <= 26
+    ])
+    error_message = "Container Apps Job names are capped at 32 characters. Shorten the job key."
+  }
+}
