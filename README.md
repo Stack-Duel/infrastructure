@@ -104,15 +104,14 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
   stops a pull request workflow from ever holding an apply token.
 - Workspace variables in HCP, since nothing is passed from CI. Scrum needs
   `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
-  `aiven_cloud_name`, `aiven_pg_plan`, `aiven_server_project_name`,
-  `aiven_server_api_token` and `container_registry_password`;
+  `aiven_cloud_name`, `aiven_pg_plan`, `aiven_server_project_name` and
+  `container_registry_password`;
   production needs `subscription_id`. Mark every variable that `variables.tf`
   declares sensitive as sensitive in the workspace too.
 - Scrum has two Aiven databases. `aiven_pg.sql` is the previous server's and is
   managed here. `data.aiven_pg.server` is the one `server-minimal` uses, is only
   read, and supplies the connection string for the API and the jobs.
-  They are in different Aiven projects, so the second has its own token,
-  `aiven_server_api_token`.
+  `aiven_api_token` must be able to read both projects.
 - `container_registry_password` is a GitHub token with `read:packages`. The
   server and jobs images are private, so without it neither can start.
 - The identity `server-minimal` deploys scrum with needs both `Container Apps

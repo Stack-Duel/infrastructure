@@ -94,14 +94,8 @@ variable "auth0_audience" {
   default = "https://api.aw-dev-01.com"
 }
 
-variable "aiven_server_api_token" {
-  description = "Aiven token for the project that holds the server-minimal database."
-  type        = string
-  sensitive   = true
-}
-
 variable "aiven_server_project_name" {
-  description = "Aiven project that holds the server-minimal database."
+  description = "Aiven project that holds the server-minimal database. The API token must be able to read it."
   type        = string
   sensitive   = true
 }
