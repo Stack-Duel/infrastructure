@@ -10,6 +10,8 @@ resource "aiven_pg" "sql" {
 }
 
 data "aiven_pg" "server" {
+  provider = aiven.server
+
   project      = var.aiven_server_project_name
   service_name = var.aiven_server_service_name
 }
