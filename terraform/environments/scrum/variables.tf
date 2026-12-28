@@ -38,7 +38,6 @@ variable "subscription_id" {
   sensitive = true
 }
 
-
 variable "aiven_api_token" {
   type      = string
   sensitive = true
@@ -47,14 +46,6 @@ variable "aiven_api_token" {
 variable "aiven_project_name" {
   type      = string
   sensitive = true
-}
-
-variable "aiven_cloud_name" {
-  type = string
-}
-
-variable "aiven_pg_plan" {
-  type = string
 }
 
 variable "container_registry_username" {
@@ -94,13 +85,7 @@ variable "auth0_audience" {
   default = "https://api.aw-dev-01.com"
 }
 
-variable "aiven_server_project_name" {
-  description = "Aiven project that holds the server-minimal database. The API token must be able to read it."
-  type        = string
-  sensitive   = true
-}
-
-variable "aiven_server_service_name" {
+variable "aiven_service_name" {
   description = "Aiven service that server-minimal connects to and migrates."
   type        = string
   default     = "pg-11cbba7"

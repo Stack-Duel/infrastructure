@@ -1,15 +1,12 @@
-resource "aiven_pg" "sql" {
-  project      = var.aiven_project_name
-  cloud_name   = var.aiven_cloud_name
-  plan         = var.aiven_pg_plan
-  service_name = "pg-3c675c6d"
+removed {
+  from = aiven_pg.sql
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
 
 data "aiven_pg" "server" {
-  project      = var.aiven_server_project_name
-  service_name = var.aiven_server_service_name
+  project      = var.aiven_project_name
+  service_name = var.aiven_service_name
 }
