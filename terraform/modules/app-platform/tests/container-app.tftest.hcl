@@ -125,3 +125,55 @@ run "the_api_gets_a_send_listen_rule_without_manage_rights" {
     error_message = "Manage rights hand the API control of the namespace it only needs to use."
   }
 }
+
+run "extra_settings_and_the_registry_login_reach_the_api_and_the_jobs" {
+  command = plan
+
+  variables {
+    enable_container_app        = true
+    container_registry_server   = "ghcr.io"
+    container_registry_username = "octocat"
+    container_registry_password = "example"
+
+    container_app_jobs = {
+      dbcheck = {
+        args = ["database-check"]
+      }
+    }
+
+    extra_app_settings = {
+      "ConnectionStrings__DefaultConnection" = "Host=example"
+      "Cors__AllowedOrigins__0"              = "https://example.com"
+    }
+  }
+
+  assert {
+    condition = alltrue([
+      for container in [
+        azurerm_container_app.api[0].template[0].container[0],
+        azurerm_container_app_job.jobs["dbcheck"].template[0].container[0],
+      ] :
+      anytrue([
+        for env in container.env :
+        env.name == "ConnectionStrings__DefaultConnection" && env.secret_name == "setting-connectionstrings-defaultconnection"
+      ])
+    ])
+    error_message = "The API and the jobs both need the database connection, as a secret reference."
+  }
+
+  assert {
+    condition = anytrue([
+      for env in azurerm_container_app.api[0].template[0].container[0].env :
+      env.name == "Cors__AllowedOrigins__0" && env.value == "https://example.com"
+    ])
+    error_message = "The website origin never reached the API, so browsers would block every request."
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.api[0].registry[0].server == "ghcr.io" &&
+      azurerm_container_app_job.jobs["dbcheck"].registry[0].server == "ghcr.io"
+    )
+    error_message = "The images are private, so the API and the jobs both need the registry login."
+  }
+}

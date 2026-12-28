@@ -56,3 +56,40 @@ variable "aiven_cloud_name" {
 variable "aiven_pg_plan" {
   type = string
 }
+
+variable "container_registry_username" {
+  type    = string
+  default = "admclamb"
+}
+
+variable "container_registry_password" {
+  description = "GitHub token with read:packages, used to pull the private server and jobs images."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.container_registry_password) > 0
+    error_message = "Set container_registry_password in the Scrum workspace, or the containers cannot pull their images."
+  }
+}
+
+variable "web_origins" {
+  description = "Websites allowed to call the API from a browser."
+  type        = list(string)
+  default     = ["https://stack-duel-web-scrum.vercel.app"]
+
+  validation {
+    condition     = alltrue([for origin in var.web_origins : can(regex("^https://[^/]+$", origin))])
+    error_message = "Each web origin must be an https address with no path or trailing slash."
+  }
+}
+
+variable "auth0_domain" {
+  type    = string
+  default = "aw-dev01.us.auth0.com"
+}
+
+variable "auth0_audience" {
+  type    = string
+  default = "https://api.aw-dev-01.com"
+}
