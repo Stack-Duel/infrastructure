@@ -103,10 +103,13 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
   an HCP team token with apply rights. Keeping it environment scoped is what
   stops a pull request workflow from ever holding an apply token.
 - Workspace variables in HCP, since nothing is passed from CI. Scrum needs
-  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
-  `aiven_cloud_name`, `aiven_pg_plan` and `container_registry_password`;
-  production needs `subscription_id`. Mark every variable that `variables.tf`
+  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`
+  and `container_registry_password`; production needs `subscription_id`. Mark every variable that `variables.tf`
   declares sensitive as sensitive in the workspace too.
+- Scrum's Aiven database is created in the Aiven console. Terraform only looks it
+  up, by `aiven_project_name` and `aiven_service_name`, to build the connection
+  string for the API and the jobs. The previous server's database is no longer
+  tracked here and is not deleted.
 - `container_registry_password` is a GitHub token with `read:packages`. The
   server and jobs images are private, so without it neither can start.
 - The identity `server-minimal` deploys scrum with needs both `Container Apps

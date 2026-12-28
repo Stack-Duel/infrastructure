@@ -1,10 +1,10 @@
 locals {
   database_connection_string = join(";", [
-    "Host=${aiven_pg.sql.service_host}",
-    "Port=${aiven_pg.sql.service_port}",
+    "Host=${data.aiven_pg.server.service_host}",
+    "Port=${data.aiven_pg.server.service_port}",
     "Database=defaultdb",
-    "Username=${aiven_pg.sql.service_username}",
-    "Password=${aiven_pg.sql.service_password}",
+    "Username=${data.aiven_pg.server.service_username}",
+    "Password=${data.aiven_pg.server.service_password}",
     "SslMode=Require",
   ])
 
