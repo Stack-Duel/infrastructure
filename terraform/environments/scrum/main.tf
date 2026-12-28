@@ -1,3 +1,18 @@
+locals {
+  database_connection_string = join(";", [
+    "Host=${aiven_pg.sql.service_host}",
+    "Port=${aiven_pg.sql.service_port}",
+    "Database=defaultdb",
+    "Username=${aiven_pg.sql.service_username}",
+    "Password=${aiven_pg.sql.service_password}",
+    "SslMode=Require",
+  ])
+
+  cors_app_settings = {
+    for index, origin in var.web_origins : "Cors__AllowedOrigins__${index}" => origin
+  }
+}
+
 module "scrum" {
   source = "../../modules/app-platform"
 
@@ -18,6 +33,16 @@ module "scrum" {
 
   container_min_replicas = 0
   container_max_replicas = 1
+
+  container_registry_server   = "ghcr.io"
+  container_registry_username = var.container_registry_username
+  container_registry_password = var.container_registry_password
+
+  extra_app_settings = merge(local.cors_app_settings, {
+    "ConnectionStrings__DefaultConnection" = local.database_connection_string
+    "Auth0__Domain"                        = var.auth0_domain
+    "Auth0__Audience"                      = var.auth0_audience
+  })
 
   container_app_jobs = {
     dbcheck = {
