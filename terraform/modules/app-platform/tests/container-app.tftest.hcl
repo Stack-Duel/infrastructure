@@ -177,3 +177,34 @@ run "extra_settings_and_the_registry_login_reach_the_api_and_the_jobs" {
     error_message = "The images are private, so the API and the jobs both need the registry login."
   }
 }
+
+run "app_service_agent_settings_stay_off_the_container" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+    enable_app_insights  = true
+  }
+
+  assert {
+    condition = length([
+      for env in azurerm_container_app.api[0].template[0].container[0].env : env.name
+      if startswith(env.name, "ApplicationInsightsAgent_") || startswith(env.name, "XDT_")
+    ]) == 0
+    error_message = "The App Insights agent only exists on App Service, so its settings do nothing in a container."
+  }
+}
+
+run "the_log_workspace_has_a_daily_limit" {
+  command = plan
+
+  variables {
+    enable_app_insights          = true
+    log_workspace_daily_quota_gb = 0.15
+  }
+
+  assert {
+    condition     = azurerm_log_analytics_workspace.api[0].daily_quota_gb == 0.15
+    error_message = "Without a daily limit, a container stuck logging errors can run up a bill."
+  }
+}

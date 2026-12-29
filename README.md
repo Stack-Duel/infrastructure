@@ -123,6 +123,9 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
 
 ## Notes
 
+- `log_workspace_daily_quota_gb` caps everything written to the log workspace each
+  day, container console logs included. Scrum's 0.15 GB stays inside the 5 GB a
+  month Azure gives for free. Logging stops until the next day once it is reached.
 - Scrum's API accepts browser requests only from `web_origins`, which defaults
   to the Vercel site, https://stack-duel-web-scrum.vercel.app. Add an origin
   there when the website gets another address.
