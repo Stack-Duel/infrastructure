@@ -23,7 +23,8 @@ module "scrum" {
 
   resource_name_suffix = "01"
 
-  enable_app_insights = true
+  enable_app_insights          = true
+  log_workspace_daily_quota_gb = 0.15
 
   enable_service_bus      = true
   service_bus_name_suffix = "01"

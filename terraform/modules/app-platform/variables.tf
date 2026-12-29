@@ -41,6 +41,12 @@ variable "daily_data_cap_in_gb" {
   default = 0.1
 }
 
+variable "log_workspace_daily_quota_gb" {
+  description = "Daily limit for everything written to the log workspace, including container console logs. Collection stops until the next day once it is reached."
+  type        = number
+  default     = 1
+}
+
 variable "log_retention_in_days" {
   type    = number
   default = 30
