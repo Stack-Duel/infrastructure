@@ -19,9 +19,7 @@ locals {
       "MessageBus__AzureServiceBus__ConnectionString" = azurerm_servicebus_namespace_authorization_rule.api[0].primary_connection_string
     } : {},
     var.enable_app_insights ? {
-      "APPLICATIONINSIGHTS_CONNECTION_STRING"      = azurerm_application_insights.api[0].connection_string
-      "ApplicationInsightsAgent_EXTENSION_VERSION" = "~3"
-      "XDT_MicrosoftApplicationInsights_Mode"      = "recommended"
+      "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.api[0].connection_string
     } : {},
     var.enable_key_vault ? {
       "KeyVault__Uri" = azurerm_key_vault.this[0].vault_uri
@@ -68,7 +66,13 @@ resource "azurerm_linux_web_app" "api" {
     }
   }
 
-  app_settings = local.wired_app_settings
+  app_settings = merge(
+    local.wired_app_settings,
+    var.enable_app_insights ? {
+      "ApplicationInsightsAgent_EXTENSION_VERSION" = "~3"
+      "XDT_MicrosoftApplicationInsights_Mode"      = "recommended"
+    } : {}
+  )
 
   tags = local.common_tags
 }

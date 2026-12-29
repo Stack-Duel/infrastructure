@@ -5,6 +5,7 @@ resource "azurerm_log_analytics_workspace" "api" {
   resource_group_name = azurerm_resource_group.this[var.primary_region_key].name
   sku                 = "PerGB2018"
   retention_in_days   = var.log_retention_in_days
+  daily_quota_gb      = var.log_workspace_daily_quota_gb
 
   tags = local.common_tags
 }

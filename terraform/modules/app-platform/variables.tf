@@ -41,6 +41,12 @@ variable "daily_data_cap_in_gb" {
   default = 0.1
 }
 
+variable "log_workspace_daily_quota_gb" {
+  description = "Daily limit for everything written to the log workspace, including container console logs. Collection stops until the next day once it is reached."
+  type        = number
+  default     = 1
+}
+
 variable "log_retention_in_days" {
   type    = number
   default = 30
@@ -285,4 +291,40 @@ variable "extra_app_settings" {
 variable "app_service_health_check_eviction_minutes" {
   type    = number
   default = 2
+}
+
+variable "enable_diagnostic_logging" {
+  type    = bool
+  default = false
+}
+
+variable "enable_storage_access_logging" {
+  type    = bool
+  default = false
+}
+
+variable "manage_key_vault_role_assignments" {
+  type    = bool
+  default = true
+}
+
+variable "container_app_jobs" {
+  description = "Container Apps Jobs sharing the jobs image. Key becomes part of the resource name, so keep it short. A null cron_expression makes the job manual."
+  type = map(object({
+    args                       = list(string)
+    cron_expression            = optional(string)
+    cpu                        = optional(number, 0.25)
+    memory                     = optional(string, "0.5Gi")
+    replica_timeout_in_seconds = optional(number, 1800)
+    replica_retry_limit        = optional(number, 1)
+  }))
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for key in keys(var.container_app_jobs) :
+      length("caj-sdjobs-${key}") <= 26
+    ])
+    error_message = "Container Apps Job names are capped at 32 characters. Shorten the job key."
+  }
 }

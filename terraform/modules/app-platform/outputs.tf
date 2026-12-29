@@ -69,3 +69,16 @@ output "service_bus_connection_string" {
   value     = var.enable_service_bus ? azurerm_servicebus_namespace_authorization_rule.api[0].primary_connection_string : null
   sensitive = true
 }
+
+output "container_app_principal_id" {
+  value = one(azurerm_container_app.api[*].identity[0].principal_id)
+}
+
+output "key_vault_name" {
+  value = var.enable_key_vault ? azurerm_key_vault.this[0].name : null
+}
+
+output "container_app_job_names" {
+  description = "Names of the Container Apps Jobs that share the jobs image."
+  value       = sort([for job in azurerm_container_app_job.jobs : job.name])
+}

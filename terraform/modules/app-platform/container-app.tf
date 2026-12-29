@@ -34,6 +34,10 @@ resource "azurerm_container_app" "api" {
   resource_group_name          = azurerm_resource_group.this[var.primary_region_key].name
   revision_mode                = "Single"
 
+  identity {
+    type = "SystemAssigned"
+  }
+
   template {
     min_replicas = var.container_min_replicas
     max_replicas = var.container_max_replicas

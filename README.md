@@ -103,10 +103,19 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
   an HCP team token with apply rights. Keeping it environment scoped is what
   stops a pull request workflow from ever holding an apply token.
 - Workspace variables in HCP, since nothing is passed from CI. Scrum needs
-  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`,
-  `aiven_cloud_name` and `aiven_pg_plan`; production needs `subscription_id`.
-  The first four are declared sensitive in `variables.tf`, so mark them
-  sensitive in the workspace too.
+  `contact_emails`, `subscription_id`, `aiven_api_token`, `aiven_project_name`
+  and `container_registry_password`; production needs `subscription_id`. Mark every variable that `variables.tf`
+  declares sensitive as sensitive in the workspace too.
+- Scrum's Aiven database is created in the Aiven console. Terraform only looks it
+  up, by `aiven_project_name` and `aiven_service_name`, to build the connection
+  string for the API and the jobs. The previous server's database is no longer
+  tracked here and is not deleted.
+- `container_registry_password` is a GitHub token with `read:packages`. The
+  server and jobs images are private, so without it neither can start.
+- The identity `server-minimal` deploys scrum with needs both `Container Apps
+  Contributor` and `Container Apps Jobs Contributor` on
+  `rg-sd-scrum-centralus-01`. The first does not cover jobs. Grant these by
+  hand: CI is only a Contributor, so it cannot assign roles.
 - `TF_PLAN_PROD` as a repository variable set to `true` to include production
   in pull request plans.
 - `INFRACOST_API_KEY` as a repository secret, holding a CLI v2 token. Without
@@ -114,6 +123,12 @@ Infracost dashboard. A v0.1 key fails the run with an authentication error.
 
 ## Notes
 
+- `log_workspace_daily_quota_gb` caps everything written to the log workspace each
+  day, container console logs included. Scrum's 0.15 GB stays inside the 5 GB a
+  month Azure gives for free. Logging stops until the next day once it is reached.
+- Scrum's API accepts browser requests only from `web_origins`, which defaults
+  to the Vercel site, https://stack-duel-web-scrum.vercel.app. Add an origin
+  there when the website gets another address.
 - The container app's `image` is set to a placeholder quickstart image and
   then ignored (`lifecycle.ignore_changes`) — real deploys update the
   running image via CI (`az containerapp update`), not via Terraform.
