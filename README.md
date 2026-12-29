@@ -14,8 +14,8 @@ terraform/
                      Insights, Service Bus namespace with its queues and the
                      api-send-listen rule, subscription budget and alerts.
   environments/
-    scrum/           Non-prod/QA environment. Container App scaled to zero by
-                      default, Postgres provided by Aiven rather than Azure.
+    scrum/           Non-prod/QA environment. Keeps one API replica running
+                      to avoid cold starts, Postgres provided by Aiven rather than Azure.
     prod/            Production environment. Azure Postgres flexible server
                       and Key Vault. Applied only from a cut release/vX.Y.Z
                       branch.

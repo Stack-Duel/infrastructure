@@ -31,7 +31,7 @@ module "scrum" {
   enable_storage         = true
   storage_container_name = "avatars"
 
-  container_min_replicas = 0
+  container_min_replicas = 1
   container_max_replicas = 1
 
   container_registry_server   = "ghcr.io"
