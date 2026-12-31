@@ -66,7 +66,7 @@ output "api_principal_id" {
 }
 
 output "service_bus_connection_string" {
-  value     = var.enable_service_bus ? azurerm_servicebus_namespace_authorization_rule.api[0].primary_connection_string : null
+  value     = azurerm_servicebus_namespace_authorization_rule.api.primary_connection_string
   sensitive = true
 }
 

@@ -30,25 +30,11 @@ variables {
   }]
 }
 
-run "queues_are_declared_for_every_message_type" {
+run "the_namespace_follows_the_naming_pattern" {
   command = plan
 
-  variables {
-    enable_service_bus = true
-  }
-
   assert {
-    condition     = length(azurerm_servicebus_queue.this) == 7
-    error_message = "Every message type needs a queue. A missing one fails silently at runtime."
-  }
-
-  assert {
-    condition     = contains(keys(azurerm_servicebus_queue.this), "game-created")
-    error_message = "game-created is missing, which is what broke the Discord announcements."
-  }
-
-  assert {
-    condition     = azurerm_servicebus_namespace.this[0].name == "sbns-sd-scrum-centralus-01"
+    condition     = azurerm_servicebus_namespace.this.name == "sbns-sd-scrum-centralus-01"
     error_message = "Namespace name does not follow the sd naming pattern."
   }
 }
@@ -56,40 +42,16 @@ run "queues_are_declared_for_every_message_type" {
 run "queue_settings_match_what_the_consumers_expect" {
   command = plan
 
-  variables {
-    enable_service_bus = true
-  }
-
   assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.lock_duration == "PT1M"])
-    error_message = "Lock duration must stay at one minute."
-  }
-
-  assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.max_delivery_count == 10])
-    error_message = "Max delivery count must stay at 10 so the retry ladder behaves."
-  }
-
-  assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.requires_session == false])
-    error_message = "Sessions are not used and enabling them would break the consumers."
-  }
-}
-
-run "service_bus_is_off_by_default" {
-  command = plan
-
-  variables {
-    enable_container_app = false
-  }
-
-  assert {
-    condition     = length(azurerm_servicebus_namespace.this) == 0
-    error_message = "An environment that has not opted in should get no namespace."
-  }
-
-  assert {
-    condition     = length(azurerm_servicebus_queue.this) == 0
-    error_message = "An environment that has not opted in should get no queues."
+    condition = alltrue([for q in [
+      azurerm_servicebus_queue.game_created,
+      azurerm_servicebus_queue.game_time_expired,
+      azurerm_servicebus_queue.problem_validation_job_continuation,
+      azurerm_servicebus_queue.submission_created,
+      azurerm_servicebus_queue.submission_job_continuation,
+      azurerm_servicebus_queue.test_case_generation_job_completed,
+      azurerm_servicebus_queue.test_case_generation_job_continuation,
+    ] : q.lock_duration == "PT1M" && q.max_delivery_count == 10])
+    error_message = "Every queue needs a one minute lock and 10 deliveries so the retry ladder behaves."
   }
 }

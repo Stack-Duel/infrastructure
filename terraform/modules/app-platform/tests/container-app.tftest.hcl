@@ -20,7 +20,6 @@ variables {
   subscription_id    = "00000000-0000-0000-0000-000000000000"
   enable_budget      = false
   enable_alerts      = false
-  enable_service_bus = true
 
   region_configurations = [{
     key            = "centralus"
@@ -36,7 +35,6 @@ run "the_container_receives_every_wired_setting" {
     enable_container_app = true
     enable_postgres      = true
     enable_storage       = true
-    enable_service_bus   = true
     enable_app_insights  = true
   }
 
@@ -56,7 +54,6 @@ run "credentials_reach_the_container_only_as_secret_references" {
     enable_container_app = true
     enable_postgres      = true
     enable_storage       = true
-    enable_service_bus   = true
     enable_app_insights  = true
   }
 
@@ -104,25 +101,21 @@ run "credentials_reach_the_container_only_as_secret_references" {
 run "the_api_gets_a_send_listen_rule_without_manage_rights" {
   command = plan
 
-  variables {
-    enable_service_bus = true
-  }
-
   assert {
-    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].name == "api-send-listen"
+    condition     = azurerm_servicebus_namespace_authorization_rule.api.name == "api-send-listen"
     error_message = "The server reads a connection string for api-send-listen; renaming it breaks messaging."
   }
 
   assert {
     condition = alltrue([
-      azurerm_servicebus_namespace_authorization_rule.api[0].send,
-      azurerm_servicebus_namespace_authorization_rule.api[0].listen,
+      azurerm_servicebus_namespace_authorization_rule.api.send,
+      azurerm_servicebus_namespace_authorization_rule.api.listen,
     ])
     error_message = "The API both publishes and consumes, so it needs send and listen."
   }
 
   assert {
-    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].manage == false
+    condition     = azurerm_servicebus_namespace_authorization_rule.api.manage == false
     error_message = "Manage rights hand the API control of the namespace it only needs to use."
   }
 }
@@ -215,7 +208,6 @@ run "waiting_submissions_wake_and_scale_the_api" {
 
   variables {
     enable_container_app = true
-    enable_service_bus   = true
   }
 
   assert {
@@ -228,7 +220,10 @@ run "waiting_submissions_wake_and_scale_the_api" {
   assert {
     condition = length(setsubtract(
       [for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName],
-      keys(azurerm_servicebus_queue.this)
+      [
+        azurerm_servicebus_queue.submission_created.name,
+        azurerm_servicebus_queue.submission_job_continuation.name,
+      ]
     )) == 0
     error_message = "A scale rule watches a queue that does not exist."
   }
@@ -237,15 +232,4 @@ run "waiting_submissions_wake_and_scale_the_api" {
     condition     = length(azurerm_container_app.api[0].template[0].http_scale_rule) == 1
     error_message = "Custom rules replace the default HTTP rule, so without this one requests cannot wake the API."
   }
-}
-
-run "the_container_app_needs_service_bus" {
-  command = plan
-
-  variables {
-    enable_container_app = true
-    enable_service_bus   = false
-  }
-
-  expect_failures = [var.enable_container_app]
 }

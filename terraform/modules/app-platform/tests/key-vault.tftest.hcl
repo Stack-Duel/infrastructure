@@ -21,7 +21,6 @@ variables {
   subscription_id    = "00000000-0000-0000-0000-000000000000"
   enable_budget      = false
   enable_alerts      = false
-  enable_service_bus = true
 
   region_configurations = [{
     key            = "centralus"
@@ -99,9 +98,8 @@ run "diagnostics_are_off_until_an_environment_opts_in" {
   command = plan
 
   variables {
-    enable_key_vault   = true
-    enable_service_bus = true
-    enable_storage     = true
+    enable_key_vault = true
+    enable_storage   = true
   }
 
   assert {
@@ -120,7 +118,6 @@ run "opting_in_wires_every_resource_to_the_workspace" {
 
   variables {
     enable_key_vault              = true
-    enable_service_bus            = true
     enable_storage                = true
     enable_diagnostic_logging     = true
     enable_storage_access_logging = true

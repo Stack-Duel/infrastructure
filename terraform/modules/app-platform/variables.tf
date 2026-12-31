@@ -217,34 +217,9 @@ variable "postgres_database_name" {
 }
 
 
-variable "enable_service_bus" {
-  type    = bool
-  default = false
-}
-
-variable "service_bus_name_suffix" {
-  type    = string
-  default = "01"
-}
-
-variable "service_bus_sku" {
-  type    = string
-  default = "Standard"
-}
-
-variable "service_bus_message_ttl" {
-  type    = string
-  default = "P10675199DT2H48M5.4775807S"
-}
-
 variable "enable_container_app" {
   type    = bool
   default = true
-
-  validation {
-    condition     = !var.enable_container_app || var.enable_service_bus
-    error_message = "The container app reads submissions from Service Bus, so enable_service_bus must be true."
-  }
 }
 
 variable "enable_static_web_app" {
