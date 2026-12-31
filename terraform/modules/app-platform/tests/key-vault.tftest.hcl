@@ -21,6 +21,7 @@ variables {
   subscription_id    = "00000000-0000-0000-0000-000000000000"
   enable_budget      = false
   enable_alerts      = false
+  enable_service_bus = true
 
   region_configurations = [{
     key            = "centralus"

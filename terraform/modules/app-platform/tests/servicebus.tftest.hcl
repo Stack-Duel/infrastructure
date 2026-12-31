@@ -79,6 +79,10 @@ run "queue_settings_match_what_the_consumers_expect" {
 run "service_bus_is_off_by_default" {
   command = plan
 
+  variables {
+    enable_container_app = false
+  }
+
   assert {
     condition     = length(azurerm_servicebus_namespace.this) == 0
     error_message = "An environment that has not opted in should get no namespace."

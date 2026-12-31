@@ -51,7 +51,7 @@ resource "azurerm_servicebus_namespace_authorization_rule" "api" {
 }
 
 resource "azurerm_servicebus_namespace_authorization_rule" "scaler" {
-  count = var.enable_service_bus && var.enable_container_app ? 1 : 0
+  count = var.enable_container_app ? 1 : 0
 
   name         = "container-app-scaler"
   namespace_id = azurerm_servicebus_namespace.this[0].id

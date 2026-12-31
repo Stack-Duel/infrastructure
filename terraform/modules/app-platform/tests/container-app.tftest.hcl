@@ -20,6 +20,7 @@ variables {
   subscription_id    = "00000000-0000-0000-0000-000000000000"
   enable_budget      = false
   enable_alerts      = false
+  enable_service_bus = true
 
   region_configurations = [{
     key            = "centralus"
@@ -225,7 +226,10 @@ run "waiting_submissions_wake_and_scale_the_api" {
   }
 
   assert {
-    condition     = length(setsubtract(local.container_app_scale_queues, keys(azurerm_servicebus_queue.this))) == 0
+    condition = length(setsubtract(
+      [for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName],
+      keys(azurerm_servicebus_queue.this)
+    )) == 0
     error_message = "A scale rule watches a queue that does not exist."
   }
 
@@ -235,7 +239,7 @@ run "waiting_submissions_wake_and_scale_the_api" {
   }
 }
 
-run "the_api_only_scales_on_requests_without_service_bus" {
+run "the_container_app_needs_service_bus" {
   command = plan
 
   variables {
@@ -243,8 +247,5 @@ run "the_api_only_scales_on_requests_without_service_bus" {
     enable_service_bus   = false
   }
 
-  assert {
-    condition     = length(azurerm_container_app.api[0].template[0].custom_scale_rule) == 0
-    error_message = "There is no queue to watch when Service Bus is off."
-  }
+  expect_failures = [var.enable_container_app]
 }
