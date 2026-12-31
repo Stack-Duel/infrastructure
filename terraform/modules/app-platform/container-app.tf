@@ -1,4 +1,11 @@
 locals {
+  service_bus_scaler_secret_name = "service-bus-scaler"
+
+  container_app_scale_queues = var.enable_service_bus ? toset([
+    "submission-created",
+    "submission-job-continuation",
+  ]) : toset([])
+
   container_app_secret_settings = {
     for key, value in local.wired_app_settings : key => value
     if can(regex("(?i)connection_?string|password|secret|api_?key", key))
@@ -41,6 +48,30 @@ resource "azurerm_container_app" "api" {
   template {
     min_replicas = var.container_min_replicas
     max_replicas = var.container_max_replicas
+
+    dynamic "http_scale_rule" {
+      for_each = var.enable_service_bus ? [1] : []
+      content {
+        name                = "http"
+        concurrent_requests = var.container_concurrent_requests
+      }
+    }
+
+    dynamic "custom_scale_rule" {
+      for_each = local.container_app_scale_queues
+      content {
+        name             = custom_scale_rule.value
+        custom_rule_type = "azure-servicebus"
+        metadata = {
+          queueName    = custom_scale_rule.value
+          messageCount = tostring(var.container_messages_per_replica)
+        }
+        authentication {
+          secret_name       = local.service_bus_scaler_secret_name
+          trigger_parameter = "connection"
+        }
+      }
+    }
 
     container {
       name   = "api"
@@ -90,6 +121,14 @@ resource "azurerm_container_app" "api" {
     content {
       name  = local.container_app_secret_names[secret.key]
       value = secret.value
+    }
+  }
+
+  dynamic "secret" {
+    for_each = var.enable_service_bus ? [1] : []
+    content {
+      name  = local.service_bus_scaler_secret_name
+      value = azurerm_servicebus_namespace_authorization_rule.scaler[0].primary_connection_string
     }
   }
 

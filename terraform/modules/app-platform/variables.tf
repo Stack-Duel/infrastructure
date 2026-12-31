@@ -237,6 +237,18 @@ variable "service_bus_message_ttl" {
   default = "P10675199DT2H48M5.4775807S"
 }
 
+variable "container_concurrent_requests" {
+  description = "Concurrent requests one API replica handles before another is added. Used when Service Bus is on, because custom scale rules replace the default HTTP rule."
+  type        = number
+  default     = 10
+}
+
+variable "container_messages_per_replica" {
+  description = "Waiting submission messages one API replica handles before another is added."
+  type        = number
+  default     = 8
+}
+
 variable "enable_container_app" {
   type    = bool
   default = true

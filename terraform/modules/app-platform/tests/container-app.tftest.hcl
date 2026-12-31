@@ -208,3 +208,43 @@ run "the_log_workspace_has_a_daily_limit" {
     error_message = "Without a daily limit, a container stuck logging errors can run up a bill."
   }
 }
+
+run "waiting_submissions_wake_and_scale_the_api" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+    enable_service_bus   = true
+  }
+
+  assert {
+    condition = toset([
+      for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName
+    ]) == toset(["submission-created", "submission-job-continuation"])
+    error_message = "A queue without a scale rule is not read while the API is scaled to zero."
+  }
+
+  assert {
+    condition     = length(setsubtract(local.container_app_scale_queues, keys(azurerm_servicebus_queue.this))) == 0
+    error_message = "A scale rule watches a queue that does not exist."
+  }
+
+  assert {
+    condition     = length(azurerm_container_app.api[0].template[0].http_scale_rule) == 1
+    error_message = "Custom rules replace the default HTTP rule, so without this one requests cannot wake the API."
+  }
+}
+
+run "the_api_only_scales_on_requests_without_service_bus" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+    enable_service_bus   = false
+  }
+
+  assert {
+    condition     = length(azurerm_container_app.api[0].template[0].custom_scale_rule) == 0
+    error_message = "There is no queue to watch when Service Bus is off."
+  }
+}
