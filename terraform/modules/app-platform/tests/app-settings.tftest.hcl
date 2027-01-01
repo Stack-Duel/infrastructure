@@ -22,6 +22,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -36,7 +41,6 @@ run "every_connection_string_is_wired_without_being_hand_set" {
     enable_app_service    = true
     enable_postgres       = true
     enable_storage        = true
-    enable_service_bus    = true
     enable_app_insights   = true
     enable_key_vault      = true
     enable_container_app  = false
@@ -76,7 +80,6 @@ run "settings_are_omitted_when_their_resource_is_not_enabled" {
     enable_app_service    = true
     enable_postgres       = false
     enable_storage        = false
-    enable_service_bus    = false
     enable_app_insights   = false
     enable_key_vault      = false
     enable_container_app  = false
@@ -84,7 +87,10 @@ run "settings_are_omitted_when_their_resource_is_not_enabled" {
   }
 
   assert {
-    condition     = length(keys(azurerm_linux_web_app.api[0].app_settings)) == 0
-    error_message = "An app with no backing resources should get no connection strings."
+    condition = toset(keys(azurerm_linux_web_app.api[0].app_settings)) == toset([
+      "MessageBus__Transport",
+      "MessageBus__AzureServiceBus__ConnectionString",
+    ])
+    error_message = "Without optional resources, the app should only get its Service Bus settings."
   }
 }

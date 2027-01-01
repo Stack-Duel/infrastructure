@@ -10,8 +10,7 @@ module "prod" {
 
   enable_app_insights = true
 
-  enable_service_bus      = true
-  service_bus_name_suffix = "01"
+  service_bus_queues = local.service_bus_queues
 
   enable_storage         = true
   storage_container_name = "uploads"

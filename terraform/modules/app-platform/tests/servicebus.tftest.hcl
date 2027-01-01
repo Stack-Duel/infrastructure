@@ -23,6 +23,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -30,62 +35,40 @@ variables {
   }]
 }
 
-run "queues_are_declared_for_every_message_type" {
+run "the_namespace_follows_the_naming_pattern" {
   command = plan
 
-  variables {
-    enable_service_bus = true
-  }
-
   assert {
-    condition     = length(azurerm_servicebus_queue.this) == 7
-    error_message = "Every message type needs a queue. A missing one fails silently at runtime."
-  }
-
-  assert {
-    condition     = contains(keys(azurerm_servicebus_queue.this), "game-created")
-    error_message = "game-created is missing, which is what broke the Discord announcements."
-  }
-
-  assert {
-    condition     = azurerm_servicebus_namespace.this[0].name == "sbns-sd-scrum-centralus-01"
+    condition     = azurerm_servicebus_namespace.this.name == "sbns-sd-scrum-centralus-01"
     error_message = "Namespace name does not follow the sd naming pattern."
   }
 }
 
-run "queue_settings_match_what_the_consumers_expect" {
+run "queues_use_the_defaults_unless_they_set_their_own_values" {
   command = plan
 
   variables {
-    enable_service_bus = true
+    service_bus_queues = [
+      { name = "submission-created" },
+      { name = "submission-job-continuation", lock_duration = "PT5M", max_delivery_count = 3, max_size_in_megabytes = 1024 },
+    ]
   }
 
   assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.lock_duration == "PT1M"])
-    error_message = "Lock duration must stay at one minute."
+    condition = (
+      azurerm_servicebus_queue.this["submission-created"].lock_duration == "PT1M" &&
+      azurerm_servicebus_queue.this["submission-created"].max_delivery_count == 10 &&
+      azurerm_servicebus_queue.this["submission-created"].max_size_in_megabytes == 5120
+    )
+    error_message = "A queue with only a name needs a one minute lock and 10 deliveries so the retry ladder behaves."
   }
 
   assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.max_delivery_count == 10])
-    error_message = "Max delivery count must stay at 10 so the retry ladder behaves."
-  }
-
-  assert {
-    condition     = alltrue([for q in azurerm_servicebus_queue.this : q.requires_session == false])
-    error_message = "Sessions are not used and enabling them would break the consumers."
-  }
-}
-
-run "service_bus_is_off_by_default" {
-  command = plan
-
-  assert {
-    condition     = length(azurerm_servicebus_namespace.this) == 0
-    error_message = "An environment that has not opted in should get no namespace."
-  }
-
-  assert {
-    condition     = length(azurerm_servicebus_queue.this) == 0
-    error_message = "An environment that has not opted in should get no queues."
+    condition = (
+      azurerm_servicebus_queue.this["submission-job-continuation"].lock_duration == "PT5M" &&
+      azurerm_servicebus_queue.this["submission-job-continuation"].max_delivery_count == 3 &&
+      azurerm_servicebus_queue.this["submission-job-continuation"].max_size_in_megabytes == 1024
+    )
+    error_message = "A queue's own values must win over the defaults."
   }
 }

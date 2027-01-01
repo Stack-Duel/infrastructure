@@ -1,18 +1,3 @@
-locals {
-  database_connection_string = join(";", [
-    "Host=${data.aiven_pg.server.service_host}",
-    "Port=${data.aiven_pg.server.service_port}",
-    "Database=defaultdb",
-    "Username=${data.aiven_pg.server.service_username}",
-    "Password=${data.aiven_pg.server.service_password}",
-    "SslMode=Require",
-  ])
-
-  cors_app_settings = {
-    for index, origin in var.web_origins : "Cors__AllowedOrigins__${index}" => origin
-  }
-}
-
 module "scrum" {
   source = "../../modules/app-platform"
 
@@ -26,8 +11,7 @@ module "scrum" {
   enable_app_insights          = true
   log_workspace_daily_quota_gb = 0.15
 
-  enable_service_bus      = true
-  service_bus_name_suffix = "01"
+  service_bus_queues = local.service_bus_queues
 
   enable_storage         = true
   storage_container_name = "avatars"

@@ -42,6 +42,37 @@ resource "azurerm_container_app" "api" {
     min_replicas = var.container_min_replicas
     max_replicas = var.container_max_replicas
 
+    http_scale_rule {
+      name                = "http"
+      concurrent_requests = 10
+    }
+
+    custom_scale_rule {
+      name             = "submission-created"
+      custom_rule_type = "azure-servicebus"
+      metadata = {
+        queueName    = azurerm_servicebus_queue.this["submission-created"].name
+        messageCount = "8"
+      }
+      authentication {
+        secret_name       = "service-bus-scaler"
+        trigger_parameter = "connection"
+      }
+    }
+
+    custom_scale_rule {
+      name             = "submission-job-continuation"
+      custom_rule_type = "azure-servicebus"
+      metadata = {
+        queueName    = azurerm_servicebus_queue.this["submission-job-continuation"].name
+        messageCount = "8"
+      }
+      authentication {
+        secret_name       = "service-bus-scaler"
+        trigger_parameter = "connection"
+      }
+    }
+
     container {
       name   = "api"
       image  = var.container_image
@@ -91,6 +122,11 @@ resource "azurerm_container_app" "api" {
       name  = local.container_app_secret_names[secret.key]
       value = secret.value
     }
+  }
+
+  secret {
+    name  = "service-bus-scaler"
+    value = azurerm_servicebus_namespace_authorization_rule.scaler[0].primary_connection_string
   }
 
   dynamic "registry" {

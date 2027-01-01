@@ -22,6 +22,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -98,9 +103,8 @@ run "diagnostics_are_off_until_an_environment_opts_in" {
   command = plan
 
   variables {
-    enable_key_vault   = true
-    enable_service_bus = true
-    enable_storage     = true
+    enable_key_vault = true
+    enable_storage   = true
   }
 
   assert {
@@ -119,7 +123,6 @@ run "opting_in_wires_every_resource_to_the_workspace" {
 
   variables {
     enable_key_vault              = true
-    enable_service_bus            = true
     enable_storage                = true
     enable_diagnostic_logging     = true
     enable_storage_access_logging = true

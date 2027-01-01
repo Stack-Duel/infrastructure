@@ -216,25 +216,13 @@ variable "postgres_database_name" {
   default = "algowars"
 }
 
-
-variable "enable_service_bus" {
-  type    = bool
-  default = false
-}
-
-variable "service_bus_name_suffix" {
-  type    = string
-  default = "01"
-}
-
-variable "service_bus_sku" {
-  type    = string
-  default = "Standard"
-}
-
-variable "service_bus_message_ttl" {
-  type    = string
-  default = "P10675199DT2H48M5.4775807S"
+variable "service_bus_queues" {
+  type = list(object({
+    name                  = string
+    lock_duration         = optional(string, "PT1M")
+    max_delivery_count    = optional(number, 10)
+    max_size_in_megabytes = optional(number, 5120)
+  }))
 }
 
 variable "enable_container_app" {

@@ -14,10 +14,10 @@ locals {
     var.enable_storage ? {
       "AzureStorage__ConnectionString" = azurerm_storage_account.this[0].primary_connection_string
     } : {},
-    var.enable_service_bus ? {
+    {
       "MessageBus__Transport"                         = "AzureServiceBus"
-      "MessageBus__AzureServiceBus__ConnectionString" = azurerm_servicebus_namespace_authorization_rule.api[0].primary_connection_string
-    } : {},
+      "MessageBus__AzureServiceBus__ConnectionString" = azurerm_servicebus_namespace_authorization_rule.api.primary_connection_string
+    },
     var.enable_app_insights ? {
       "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.api[0].connection_string
     } : {},

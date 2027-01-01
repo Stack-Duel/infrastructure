@@ -21,6 +21,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -35,7 +40,6 @@ run "the_container_receives_every_wired_setting" {
     enable_container_app = true
     enable_postgres      = true
     enable_storage       = true
-    enable_service_bus   = true
     enable_app_insights  = true
   }
 
@@ -55,7 +59,6 @@ run "credentials_reach_the_container_only_as_secret_references" {
     enable_container_app = true
     enable_postgres      = true
     enable_storage       = true
-    enable_service_bus   = true
     enable_app_insights  = true
   }
 
@@ -103,25 +106,21 @@ run "credentials_reach_the_container_only_as_secret_references" {
 run "the_api_gets_a_send_listen_rule_without_manage_rights" {
   command = plan
 
-  variables {
-    enable_service_bus = true
-  }
-
   assert {
-    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].name == "api-send-listen"
+    condition     = azurerm_servicebus_namespace_authorization_rule.api.name == "api-send-listen"
     error_message = "The server reads a connection string for api-send-listen; renaming it breaks messaging."
   }
 
   assert {
     condition = alltrue([
-      azurerm_servicebus_namespace_authorization_rule.api[0].send,
-      azurerm_servicebus_namespace_authorization_rule.api[0].listen,
+      azurerm_servicebus_namespace_authorization_rule.api.send,
+      azurerm_servicebus_namespace_authorization_rule.api.listen,
     ])
     error_message = "The API both publishes and consumes, so it needs send and listen."
   }
 
   assert {
-    condition     = azurerm_servicebus_namespace_authorization_rule.api[0].manage == false
+    condition     = azurerm_servicebus_namespace_authorization_rule.api.manage == false
     error_message = "Manage rights hand the API control of the namespace it only needs to use."
   }
 }
@@ -206,5 +205,25 @@ run "the_log_workspace_has_a_daily_limit" {
   assert {
     condition     = azurerm_log_analytics_workspace.api[0].daily_quota_gb == 0.15
     error_message = "Without a daily limit, a container stuck logging errors can run up a bill."
+  }
+}
+
+run "waiting_submissions_wake_and_scale_the_api" {
+  command = plan
+
+  variables {
+    enable_container_app = true
+  }
+
+  assert {
+    condition = toset([
+      for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName
+    ]) == toset(["submission-created", "submission-job-continuation"])
+    error_message = "A queue without a scale rule is not read while the API is scaled to zero."
+  }
+
+  assert {
+    condition     = length(azurerm_container_app.api[0].template[0].http_scale_rule) == 1
+    error_message = "Custom rules replace the default HTTP rule, so without this one requests cannot wake the API."
   }
 }
