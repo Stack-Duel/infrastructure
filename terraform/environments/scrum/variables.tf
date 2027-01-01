@@ -85,6 +85,22 @@ variable "auth0_audience" {
   default = "https://api.aw-dev-01.com"
 }
 
+variable "judge0_host" {
+  type    = string
+  default = "judge0-ce.p.rapidapi.com"
+}
+
+variable "judge0_api_key" {
+  description = "RapidAPI key the API uses to run submitted code."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.judge0_api_key) > 0
+    error_message = "Set judge0_api_key in the Scrum workspace, or the API cannot run code."
+  }
+}
+
 variable "aiven_service_name" {
   description = "Aiven service that server-minimal connects to and migrates."
   type        = string
