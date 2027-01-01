@@ -51,7 +51,7 @@ resource "azurerm_container_app" "api" {
       name             = "submission-created"
       custom_rule_type = "azure-servicebus"
       metadata = {
-        queueName    = "submission-created"
+        queueName    = azurerm_servicebus_queue.this["submission-created"].name
         messageCount = "8"
       }
       authentication {
@@ -64,7 +64,7 @@ resource "azurerm_container_app" "api" {
       name             = "submission-job-continuation"
       custom_rule_type = "azure-servicebus"
       metadata = {
-        queueName    = "submission-job-continuation"
+        queueName    = azurerm_servicebus_queue.this["submission-job-continuation"].name
         messageCount = "8"
       }
       authentication {

@@ -22,6 +22,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"

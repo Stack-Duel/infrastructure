@@ -21,6 +21,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -215,17 +220,6 @@ run "waiting_submissions_wake_and_scale_the_api" {
       for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName
     ]) == toset(["submission-created", "submission-job-continuation"])
     error_message = "A queue without a scale rule is not read while the API is scaled to zero."
-  }
-
-  assert {
-    condition = length(setsubtract(
-      [for rule in azurerm_container_app.api[0].template[0].custom_scale_rule : rule.metadata.queueName],
-      [
-        azurerm_servicebus_queue.submission_created.name,
-        azurerm_servicebus_queue.submission_job_continuation.name,
-      ]
-    )) == 0
-    error_message = "A scale rule watches a queue that does not exist."
   }
 
   assert {

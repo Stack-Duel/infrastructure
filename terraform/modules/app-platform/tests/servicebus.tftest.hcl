@@ -23,6 +23,11 @@ variables {
   enable_budget      = false
   enable_alerts      = false
 
+  service_bus_queues = [
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+  ]
+
   region_configurations = [{
     key            = "centralus"
     location       = "centralus"
@@ -39,19 +44,31 @@ run "the_namespace_follows_the_naming_pattern" {
   }
 }
 
-run "queue_settings_match_what_the_consumers_expect" {
+run "queues_use_the_defaults_unless_they_set_their_own_values" {
   command = plan
 
+  variables {
+    service_bus_queues = [
+      { name = "submission-created" },
+      { name = "submission-job-continuation", lock_duration = "PT5M", max_delivery_count = 3, max_size_in_megabytes = 1024 },
+    ]
+  }
+
   assert {
-    condition = alltrue([for q in [
-      azurerm_servicebus_queue.game_created,
-      azurerm_servicebus_queue.game_time_expired,
-      azurerm_servicebus_queue.problem_validation_job_continuation,
-      azurerm_servicebus_queue.submission_created,
-      azurerm_servicebus_queue.submission_job_continuation,
-      azurerm_servicebus_queue.test_case_generation_job_completed,
-      azurerm_servicebus_queue.test_case_generation_job_continuation,
-    ] : q.lock_duration == "PT1M" && q.max_delivery_count == 10])
-    error_message = "Every queue needs a one minute lock and 10 deliveries so the retry ladder behaves."
+    condition = (
+      azurerm_servicebus_queue.this["submission-created"].lock_duration == "PT1M" &&
+      azurerm_servicebus_queue.this["submission-created"].max_delivery_count == 10 &&
+      azurerm_servicebus_queue.this["submission-created"].max_size_in_megabytes == 5120
+    )
+    error_message = "A queue with only a name needs a one minute lock and 10 deliveries so the retry ladder behaves."
+  }
+
+  assert {
+    condition = (
+      azurerm_servicebus_queue.this["submission-job-continuation"].lock_duration == "PT5M" &&
+      azurerm_servicebus_queue.this["submission-job-continuation"].max_delivery_count == 3 &&
+      azurerm_servicebus_queue.this["submission-job-continuation"].max_size_in_megabytes == 1024
+    )
+    error_message = "A queue's own values must win over the defaults."
   }
 }

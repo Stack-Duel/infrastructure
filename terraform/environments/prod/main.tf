@@ -1,3 +1,15 @@
+locals {
+  service_bus_queues = [
+    { name = "game-created" },
+    { name = "game-time-expired" },
+    { name = "problem-validation-job-continuation" },
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+    { name = "test-case-generation-job-completed" },
+    { name = "test-case-generation-job-continuation" },
+  ]
+}
+
 module "prod" {
   source = "../../modules/app-platform"
 
@@ -9,6 +21,8 @@ module "prod" {
   resource_name_suffix = "01"
 
   enable_app_insights = true
+
+  service_bus_queues = local.service_bus_queues
 
   enable_storage         = true
   storage_container_name = "uploads"

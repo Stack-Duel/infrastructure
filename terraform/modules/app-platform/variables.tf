@@ -216,6 +216,14 @@ variable "postgres_database_name" {
   default = "algowars"
 }
 
+variable "service_bus_queues" {
+  type = list(object({
+    name                  = string
+    lock_duration         = optional(string, "PT1M")
+    max_delivery_count    = optional(number, 10)
+    max_size_in_megabytes = optional(number, 5120)
+  }))
+}
 
 variable "enable_container_app" {
   type    = bool

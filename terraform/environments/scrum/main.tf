@@ -1,4 +1,14 @@
 locals {
+  service_bus_queues = [
+    { name = "game-created" },
+    { name = "game-time-expired" },
+    { name = "problem-validation-job-continuation" },
+    { name = "submission-created" },
+    { name = "submission-job-continuation" },
+    { name = "test-case-generation-job-completed" },
+    { name = "test-case-generation-job-continuation" },
+  ]
+
   database_connection_string = join(";", [
     "Host=${data.aiven_pg.server.service_host}",
     "Port=${data.aiven_pg.server.service_port}",
@@ -25,6 +35,8 @@ module "scrum" {
 
   enable_app_insights          = true
   log_workspace_daily_quota_gb = 0.15
+
+  service_bus_queues = local.service_bus_queues
 
   enable_storage         = true
   storage_container_name = "avatars"

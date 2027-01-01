@@ -7,60 +7,14 @@ resource "azurerm_servicebus_namespace" "this" {
   tags = local.common_tags
 }
 
-resource "azurerm_servicebus_queue" "game_created" {
-  name                  = "game-created"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
+resource "azurerm_servicebus_queue" "this" {
+  for_each = { for queue in var.service_bus_queues : queue.name => queue }
 
-resource "azurerm_servicebus_queue" "game_time_expired" {
-  name                  = "game-time-expired"
+  name                  = each.value.name
   namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
-
-resource "azurerm_servicebus_queue" "problem_validation_job_continuation" {
-  name                  = "problem-validation-job-continuation"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
-
-resource "azurerm_servicebus_queue" "submission_created" {
-  name                  = "submission-created"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
-
-resource "azurerm_servicebus_queue" "submission_job_continuation" {
-  name                  = "submission-job-continuation"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
-
-resource "azurerm_servicebus_queue" "test_case_generation_job_completed" {
-  name                  = "test-case-generation-job-completed"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
-}
-
-resource "azurerm_servicebus_queue" "test_case_generation_job_continuation" {
-  name                  = "test-case-generation-job-continuation"
-  namespace_id          = azurerm_servicebus_namespace.this.id
-  lock_duration         = "PT1M"
-  max_delivery_count    = 10
-  max_size_in_megabytes = 5120
+  lock_duration         = each.value.lock_duration
+  max_delivery_count    = each.value.max_delivery_count
+  max_size_in_megabytes = each.value.max_size_in_megabytes
 }
 
 resource "azurerm_servicebus_namespace_authorization_rule" "api" {
