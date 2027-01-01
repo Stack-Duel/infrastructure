@@ -27,6 +27,9 @@ module "scrum" {
     "ConnectionStrings__DefaultConnection" = local.database_connection_string
     "Auth0__Domain"                        = var.auth0_domain
     "Auth0__Audience"                      = var.auth0_audience
+    "Execution__Judge0__BaseUrl"           = "https://${var.judge0_host}"
+    "Execution__Judge0__RapidApiHost"      = var.judge0_host
+    "Execution__Judge0__ApiKey"            = var.judge0_api_key
   })
 
   container_app_jobs = {
